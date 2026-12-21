@@ -29202,5 +29202,100 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') upd(); });
 })();
 </script>
+<script>
+/* High Priority Block monthly follow-up (Annexure A & B, H&FW Dept letter 27930/H dt. 06.10.2026) */
+(function(){
+var page=document.getElementById('page-checklist'); if(!page) return;
+var layout=page.querySelector('.layout'), KEY='fppc_hpb_v1';
+// "?" = Yes/No item, otherwise a written answer
+var A=[
+['Management of PIH (MO)','?Inj. Mag. Sulf available|?Inj./Tab Labetalol available|?Tab Nifedipine available|?20/10 ml syringe available|?Xylocaine 2% (30 ml vial) available|?Urine & albumin test dip stick available|Functional BP apparatus (how many)|?Urobag & catheter available|?LFT & KFT investigation facility available|Knowledge: definition & danger signs of hypertensive disorders of pregnancy|Knowledge: loading dose of MgSO4 for referral of severe PIH cases|Cases managed with Inj. MgSO4 & Inj. Labetalol, and number referred, this month'],
+['Maternal Sepsis (MO)','?Liquid hand wash available round the clock|Functional autoclaves available / in use|Drums available / used for autoclave|Deliveries per day / delivery sets available|?CBC, ASB, urine (routine, microscopy) testing available and done|?Gowns for mother & birth companion|?Towels: 3 per baby and 2 per mother|Swab collection process: when, how and frequency|Last swab collection date and result|Knowledge: symptoms of maternal sepsis (foul smelling discharge, fever, uterine tenderness, TLC count etc.)|?Glutaraldehyde and hypochlorite solution (0.5% & 1%) available|Consumption pattern of 5L glutaraldehyde and hypochlorite solution (0.5% & 1%)'],
+['GDM Programme (MO)','?75 g glucose and 300 ml measuring flask available|?Metformin tablet & insulin Mixtard available|Process: how and when OGTT is done|Criteria for beneficiaries for whom OGTT is done|Basic management of GDM|Pregnant women screened / identified with GDM|GDM cases identified under PMSMA/VHSND this month|GDM positive PW listed and details shared with ANM for follow up'],
+['Hypothyroidism Screening (MO)','?Screening done at PMSMA|PWs screened for TSH / reports verified by MO / found with TSH more than 3|PW marked HRP and under treatment (ask for line list)'],
+['Sickle Cell Programme (MO)','?Gazelle machine available at CHC/PHC|Number of Gazelle machines|?Gazelle machine functional|Total SCD pregnant women in the block|Number followed up by block from PMSMA list|?List shared'],
+['Management of Preterm Labour (MO & NO)','?Inj. Dexamethasone available|?Measuring tape available|Preterm labour (24–34 weeks) cases reported at CHC|PW administered ANCS|Preterm cases referred in last month|Number given pre-referral doses'],
+['PPH Management (MO)','?UBT available|?NASG kit at CHC and ambulance|?Calibrated drapes available|?Inj. Oxytocin / Tranexa / Carboprost available|?Venflon 16G / 18G available|PPH cases reported vs deliveries done|Cases managed / cases referred|If referred: after what management, and why|PPH deaths reported in the block'],
+['Obstructed & Prolonged Labour (MO & NO)','Delivery cases reported vs partograph plotted|Cases referred for obstructed & prolonged labour with copy of partograph'],
+['AMLAN (MO & BPM)','?IFA stock available for all age groups|Quantity of Inj. FCM and iron sucrose available|PW & PNC mothers with moderate/severe anaemia given Inj. FCM (ask for list from FCM register)|Severely anaemic cases in block, age group wise|?Tablet Calcium, Albendazole and Multivitamin available'],
+['Implementation of Referral Protocol (MO)','?Referral facility contact numbers available for maternal and child referral|Mother and child cases referred, with reasons|?Referral-in & referral-out registers properly maintained|Cases pre-informed to referral facility (phone picked up or not)|?Referral register shows evidence of pre-information'],
+['Breastfeeding / ENBC / KMC / Thermal Control (MO & NO)','Live births vs total deliveries at CHC|?Vit K1 + 26G needle + 1 ml syringe|?Digital weighing machine|?Nail cutter|?KMC area and KMC chair|?KMC gown & bag|?Functional radiant warmer|?Bag and mask|?Baby receiving towel|?Baby dress with caps, socks & mittens|?5 L bucket for ambu-bag disinfection|?Milk container, katori-spoon, palladai|Knowledge: one example of baby weight (reply in grams)|Knowledge: timing of cord clamping|Knowledge: timing of breastfeeding initiation|?Baby delivered on mother’s abdomen|LBW reported out of total deliveries|Birth defects identified and sent to DEIC|?Mother counselled on hand washing|Ambu-bag disinfection process (glutaraldehyde, then wash with normal saline)|?Standardised weights for calibrating baby weighing scale|?Birth dose immunisation given (BCG, Hep-B 0, OPV-0)'],
+['Pneumonia & Diarrhoea (MO & BPM)','?Syrup Amoxicillin|?Pulse oximeter|?Nebuliser + oxygen|?Salbutamol inhaler|?Nasal prongs|?Inj. Ampicillin & Inj. Gentamycin|?Baby weighing scale|?ORS and zinc|?Plan A, B & C displayed in OPD|?SAANS protocol displayed in OPD & IPD|Knowledge: symptoms of severe dehydration & severe pneumonia|Reporting of pneumonia & diarrhoea|Antibiotic dosage and treatment duration for pneumonia|Pneumonia & diarrhoea cases reported and treated last month'],
+['VHSND Programme (MO & PM)','?Logistic gap assessment done|?MCP card orientation conducted at CHC|?HR PNC guideline done at CHC|SAM/MAM identified vs referred|Beneficiaries of VHSND|Services given to under-5 children|?Line list of high-risk ANC, PNC, newborn & children|Counselling topics|Block level monitoring of VHSND last month|Findings of VHSND monitoring & action taken'],
+['HBNC / HBYC (MO & BPM/BDM)','ASHAs having functional HBNC/HBYC kit|Joint visits done|HBNC visits monitored by block level supervisor|PNC mothers identified with danger signs|Newborns/children identified with danger signs|Developmental delays identified and referred from community last month|?High-risk line list prepared and shared'],
+['Portal (MO, BPM & BDM)','Cases entered on SAMMPurNA ODK application|Maternal, child and stillbirths reported through ODK|HRP identified in PMSMA and entered in portal vs HRP services updated (check screenshot or user ID)|High-risk newborns/children identified & reported'],
+['Updated Records / Documents','?LR case sheet (new format)|?LR register (new version)|?PMSMA line list for ANM & facility register|?Stillbirth format|?Stillbirth line-listing register (in LR)|?MDSR & CDR formats|?Line list of EDD & HRP for upcoming 3 months|?Line list of high-risk newborn & children|?Autoclave register']];
+// monitor, partner, blocks
+var B=`Dr. Debabrata Mohapatra;Tata Steel Foundation;Baripada,Betanoti,Bijatola,Gopabandhunagar,Jamada
+Debajyoti Mohapatra;Tata Steel Foundation;Nilagiri,Paikamal,Chikiti,Ganjam Sadar,Sorada
+Biswaranjan Purohit;Tata Steel Foundation;Pallahada,Angul Sadar,Kaptipada,Kuliana
+Pritish Nanda;Piramal Foundation;Balipatana,Tangi,Kataka,Mahanga,Salepur,Narasingpur
+Mahendra Behera;Piramal Foundation;Chandrapur,Kalyansingpur,Kolanara,Muniguda,Rayagada (Rayagada dist.),Kashipur
+Subhadarsi Routray;Piramal Foundation;Jharigaon,Nandahandi,Papadahandi,Raighar,Tentulikhunti,Umerkote
+Rajendra Mohapatra;Piramal Foundation;Kalimela,Mathili,Kudumulugumma,Korkunda,Podia
+Ashutosh Gautam;The Antara Foundation;Boden,Komna,Nuapada Sadar,Sinapali,Baliguda,Chakapada
+Dr. Sonu Rai;The Antara Foundation;Bhawanipatna,Jaypatna,Kalampur,Koksara,Lanjigarh,M. Rampur,Th. Rampur
+Taslima Nashrin;The Antara Foundation;Daringbadi,Khajuriapada,Phiringia,Tumudibandha,Kotagada,Phulbani Sadar
+Nilophor Begum;Jhpiego;Morada,Rairangpur,Samakhunta,Saraskana,Tiring,Kankadahada
+Narayan Behera;Jhpiego;Kujanga,Tirtol,Jspur Sadar,Derabish,Mahakalpada,Rajnagar
+Dr. Rudra Das;UNICEF;Dashrathpur,Dharmashala,Jajpur Sadar,Korei,Rasalpur,Sukinda
+Nihar Jena;UNICEF;Baipariguda,Jeypur,Kundra,Lamtaput,Laxmipur,Daspalalla
+Dr. Abhilash Kumar;UNICEF;Bamra,Balisankara,Birsa,Lahunipada,Nuagaon,Koida
+Sanjay Satpathy;UNICEF;Agalpur,Belpada,Balangir Sadar,Khaprakhole,Muribahal,Tureikela,Saintala
+Trupti Mishra;UNICEF;Kantamala,Lakhanpur,Birmaharajpur,Barkote,Kosagamuda,Chandahandi
+Hemant Das;UNICEF;Kanas,Nimapada,Nandapur,Narayanpatna,Maneswar
+Hiralal Nayak;NIPI;Gumma,Mohana,Rayagada (Gajapati dist.),Kashinagar,Chandabali,Bhadrak Sadar
+Deepak Biswal;NIPI;Banspal,Ghatagaon,Keonjhar Sadar,Patna,Telkoi,Harichandanpur`.split('\n').map(function(l){var p=l.split(';');return{m:p[0],o:p[1],b:p[2].split(',')};});
+A=A.map(function(a){return{n:a[0],q:a[1].split('|').map(function(t){return{yn:t[0]==='?',t:t.replace(/^\?/,'')};})};});
+var total=A.reduce(function(s,a){return s+a.q.length;},0);
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+var css=el('style');css.textContent='.hpb-sw{display:flex;gap:8px;max-width:960px;margin:12px auto;padding:0 12px}.hpb-sw button{flex:1}.hpb-sw button[aria-pressed=true]{background:var(--teal-700);color:#fff}#hpb{max-width:960px;margin:0 auto;padding:0 12px 96px;font-family:var(--sans);color:var(--ink)}#hpb h2{color:var(--teal-900);font-size:19px;margin:8px 0}#hpb label{display:block;font-size:13px;font-weight:700}#hpb input,#hpb select{width:100%;box-sizing:border-box;padding:9px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}.hpb-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}#hpb details{background:var(--card);border:1px solid var(--line);border-radius:9px;margin:8px 0}#hpb summary{padding:12px;font-weight:700;cursor:pointer}.hpb-q{display:grid;grid-template-columns:1fr 100px 1fr;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:14px}.hpb-q.w{grid-template-columns:1fr 1fr}@media(max-width:600px){.hpb-q,.hpb-q.w{grid-template-columns:1fr}}';
+document.head.appendChild(css);
+var sw=el('div','hpb-sw'),root=el('div');root.id='hpb';root.hidden=true;
+var b1=el('button','btn','Facility checklist'),b2=el('button','btn','High priority block follow-up');
+sw.append(b1,b2);page.insertBefore(sw,layout);page.appendChild(root);
+function view(h){root.hidden=!h;layout.style.display=h?'none':'';b1.setAttribute('aria-pressed',!h);b2.setAttribute('aria-pressed',h);}
+b1.type=b2.type='button';b1.onclick=function(){view(false)};b2.onclick=function(){view(true)};view(false);
+var ft=document.getElementById('facilityType');if(ft)ft.addEventListener('change',function(){view(false)});
+root.appendChild(el('h2',null,'Monthly follow-up of high priority blocks'));
+var top=el('div','hpb-top');root.appendChild(top);
+function field(name,node){var l=el('label',null,name);l.appendChild(node);top.appendChild(l);return node;}
+var blk=field('Block',el('select')),mon=field('Month',el('input')),who=field('Monitor',el('input')),date=field('Date of follow-up',el('input')),mode=field('Mode',el('select'));
+blk.add(new Option('Select block',''));
+B.forEach(function(p){var g=el('optgroup');g.label=p.m+', '+p.o;p.b.forEach(function(n){g.appendChild(new Option(n,n));});blk.appendChild(g);});
+mon.type='month';mon.value=new Date().toLocaleDateString('en-CA').slice(0,7);date.type='date';
+['','Physical','Telephonic'].forEach(function(v){mode.add(new Option(v||'Select',v));});
+var info=el('p');info.setAttribute('role','status');root.appendChild(info);
+var body=el('div');root.appendChild(body);
+var rec={v:{}},all={},ok=true;
+try{all=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){ok=false;}
+function id(){return blk.value+'|'+mon.value;}
+function status(){var n=Object.keys(rec.v).filter(function(k){return rec.v[k].a||rec.v[k].r;}).length;
+info.textContent=blk.value&&mon.value?n+' of '+total+' indicators filled. '+(ok?'Saved on this device.':'Could not save on this device.'):'Select a block and month to start filling.';}
+function save(){if(!blk.value||!mon.value)return;rec.who=who.value;rec.date=date.value;rec.mode=mode.value;all[id()]=rec;
+if(ok){try{localStorage.setItem(KEY,JSON.stringify(all));}catch(e){ok=false;}}status();}
+function load(){var on=!!(blk.value&&mon.value);rec=all[id()]||{v:{}};
+var p=B.filter(function(p){return p.b.indexOf(blk.value)>=0;})[0];
+who.value=rec.who!=null?rec.who:(p?p.m:'');date.value=rec.date||'';mode.value=rec.mode||'';
+body.querySelectorAll('[data-k]').forEach(function(i){i.value=(rec.v[i.dataset.k]||{})[i.dataset.f]||'';});
+body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on;});status();}
+A.forEach(function(a,i){var d=el('details');d.appendChild(el('summary',null,(i+1)+'. '+a.n));
+a.q.forEach(function(q,j){var row=el('div','hpb-q'+(q.yn?'':' w'));row.appendChild(el('span',null,q.t));
+function add(node,f,label){node.dataset.k=i+'.'+j;node.dataset.f=f;node.setAttribute('aria-label',label+': '+q.t);
+node.addEventListener('input',function(){(rec.v[node.dataset.k]=rec.v[node.dataset.k]||{})[f]=node.value;save();});row.appendChild(node);}
+if(q.yn){var s=el('select');['','Yes','No','NA'].forEach(function(v){s.add(new Option(v||'Status',v));});add(s,'a','Status');}
+var t=el('input');t.placeholder=q.yn?'Quantity / remarks':'Answer';add(t,'r',t.placeholder);d.appendChild(row);});
+body.appendChild(d);});
+blk.onchange=mon.onchange=load;who.oninput=date.oninput=mode.oninput=save;
+var dl=el('button','btn','Download monthly report (.csv)');dl.type='button';root.appendChild(dl);
+dl.onclick=function(){if(!blk.value||!mon.value){info.textContent='Select a block and month before downloading.';blk.focus();return;}
+function c(x){x=String(x||'');if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';}
+var rows=[['Block',blk.value],['Month',mon.value],['Monitor',who.value],['Date',date.value],['Mode',mode.value],[],['Sl. No','Area','Indicator','Status','Answer / remarks']];
+A.forEach(function(a,i){a.q.forEach(function(q,j){var v=rec.v[i+'.'+j]||{};rows.push([i+1,a.n,q.t,v.a,v.r]);});});
+var u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(function(r){return r.map(c).join(',');}).join('\r\n')],{type:'text/csv'})),l=el('a');
+l.href=u;l.download=('HPB_'+blk.value+'_'+mon.value+'.csv').replace(/[^\w.-]+/g,'_');l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);};
+load();
+})();
+</script>
 </body>
 </html>
