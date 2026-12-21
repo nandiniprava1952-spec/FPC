@@ -28716,7 +28716,6 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     var perf = {}; try{ perf = JSON.parse(localStorage.getItem('mch_facility_performance') || '{}'); }catch(e){}
     var hpb = []; try{ hpb = window.__hpbRows ? window.__hpbRows() : []; }catch(e){}
     rows = Object.keys(perf).filter(function(k){ return !perf[k]._demo && k.indexOf('demo:') !== 0; }).map(function(k){ var r = perf[k]; r.__key = k; return r; })
-      .concat(hpb)
       .sort(function(a, b){ return (b.updatedAt || '').localeCompare(a.updatedAt || ''); });
     var uniq = function(f){ return rows.map(f).filter(function(v, i, a){ return v && a.indexOf(v) === i; }).sort(); };
     fill($('recDist'), uniq(function(r){ return r.district; }), 'All districts');
@@ -29403,12 +29402,12 @@ blk.onchange=mon.onchange=function(){openKey='';load();fill();};who.onchange=dat
 var act=el('div','hpb-act');root.appendChild(act);
 function abtn(t,f,c){var b=el('button','btn '+c,t);b.type='button';b.onclick=f;act.appendChild(b);return b;}
 bSub=abtn('\u2714 Submit',submit,'b-sub');bEdit=abtn('\u270E Edit',function(){if(!locked())return;editKey=id();load();},'b-edit');bDel=abtn('\uD83D\uDDD1 Delete',function(){var k=id();if(all[k]&&!all[k].del)removeEntry(k);else if(drafts[k]&&confirm('Discard what you typed for this block and month?')){delete drafts[k];storeDraft();load();}},'b-del');
-var bar=act;
+var dlRow=act;
 function report(){if(!blk.value||!mon.value){info.textContent='Select a block and month before downloading.';blk.focus();return null;}
 var rows=[['Block',blk.value],['Month',mon.value],['Monitor',who.value],['Date',date.value],['Mode',mode.value],[],['Sl. No','Area','Indicator','Status','Answer / remarks']];
 A.forEach(function(a,i){a.q.forEach(function(q,j){var v=rec.v[i+'.'+j]||{};rows.push([i+1,a.n,q.t,v.a||'',v.r||'']);});});return rows;}
 function fname(x){return ('HPB_'+blk.value+'_'+mon.value+x).replace(/[^\w.-]+/g,'_');}
-function button(text,fn){var x=el('button','btn b-dl',text);x.type='button';x.onclick=function(){var r=report();if(r)fn(r);};bar.appendChild(x);}
+function button(text,fn){var x=el('button','btn b-dl',text);x.type='button';x.onclick=function(){var r=report();if(r)fn(r);};dlRow.appendChild(x);}
 button('\u2B07 Download monthly report (.csv)',function(rows){
 function c(x){x=String(x);if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';}
 var u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(function(r){return r.map(c).join(',');}).join('\r\n')],{type:'text/csv'})),l=el('a');
@@ -29416,12 +29415,12 @@ l.href=u;l.download=fname('.csv');l.click();setTimeout(function(){URL.revokeObje
 button('\u2B07 Download monthly report (.xlsx)',function(rows){
 var ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();ws['!cols']=[{wch:8},{wch:38},{wch:70},{wch:10},{wch:40}];
 XLSX.utils.book_append_sheet(wb,ws,'Follow-up');XLSX.writeFile(wb,fname('.xlsx'));});
-var saved=el('details','hpb-sv');saved.appendChild(el('summary',null,'Saved follow-ups'));var rows=el('div');saved.appendChild(rows);root.insertBefore(saved,top);
+var saved=el('details','hpb-sv');saved.appendChild(el('summary',null,'Saved follow-ups'));var rows=el('div');saved.appendChild(rows);saved.open=true;(document.getElementById('page-records')||root).prepend(saved);
 function list(){rows.textContent='';var keys=Object.keys(all).filter(function(k){return visible(k)&&!all[k].del;}).sort(function(a,b){return b.split('|')[1].localeCompare(a.split('|')[1])||a.localeCompare(b);});
 saved.firstChild.textContent='Saved follow-ups ('+keys.length+')';
 keys.forEach(function(k){var p=k.split('|'),m=p[1].split('#'),e=all[k];var r=el('div','hpb-q w');
 r.appendChild(el('span',null,p[0]+', '+m[0]+(m[1]?', '+by(k,e):'')+(e.who?', '+e.who:'')+(e.dirty?' (not synced)':'')));
-var ro=readOnlyKey(k),g=el('div','hpb-dl'),o=el('button','btn s-edit',ro?'View':'Edit');o.type='button';o.onclick=function(){openEntry(k);if(!ro){editKey=k;load();}};g.appendChild(o);
+var ro=readOnlyKey(k),g=el('div','hpb-dl'),o=el('button','btn s-edit',ro?'View':'Edit');o.type='button';o.onclick=function(){window.__hpbOpen(k);if(!ro){editKey=k;load();}};g.appendChild(o);
 if(!ro){var d=el('button','btn s-del','Delete');d.type='button';d.onclick=function(){removeEntry(k);};g.appendChild(d);}r.appendChild(g);rows.appendChild(r);});}
 // entries typed before sync existed
 function adopt(){Object.keys(all).forEach(function(k){var e=all[k];if(e.updatedAt)return;var p=k.split('|'),w=where[p[0]],n=p[0]+'|'+p[1].split('#')[0]+suffix();
@@ -29520,9 +29519,10 @@ grid(info_,[card('Districts',names.length),card('High priority blocks',n),card('
 var g=el('div','hpb-ds');names.forEach(function(x){var c=el('div','hpb-c');c.appendChild(el('h3',null,x+' ('+d[x].length+')'));var u=el('ul');d[x].sort().forEach(function(b){u.appendChild(el('li',null,b));});c.appendChild(u);g.appendChild(c);});info_.appendChild(g);}
 css.textContent+='.hpb-about{max-width:1100px;margin:0 auto;padding:16px 14px 90px;font-family:var(--sans);color:#1a1a2e}html[data-hpb] #page-home>.hpb-about{display:block!important}.hpb-about h2{color:#0d2b4e;font-size:21px}.hpb-ds{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.hpb-ds h3{margin:0 0 6px;font-size:15px;color:#0d2b4e}.hpb-ds ul{margin:0;padding-left:18px;line-height:1.6}';
 css.textContent+='.hpb-mw{overflow:auto;max-height:70vh}.hpb-x table.hpb-mx{font-size:12px;margin:0;border-collapse:separate;border-spacing:0}.hpb-mx th,.hpb-mx td{text-align:center!important;white-space:nowrap;background:#fff}.hpb-mx tr:first-child th{position:sticky;top:0;background:#0d2b4e;color:#fff;z-index:2}.hpb-mx th:first-child{position:sticky;left:0;text-align:left!important;z-index:1}.hpb-mx tr:first-child th:first-child{z-index:3}.hpb-mx tr.m-d th,.hpb-mx tr.m-d td{font-weight:700;border-top:2px solid #0d2b4e}.hpb-mx tr.m-d th{background:#e8eef5}.hpb-mx td.m-g{background:#cfead9}.hpb-mx td.m-a{background:#fbe8b8}.hpb-mx td.m-r{background:#f6cbc6}.hpb-key{columns:2 260px;font-size:12px;line-height:1.6}';
+css.textContent+='#page-records>.hpb-sv{max-width:960px;margin:12px auto}html:not([data-mode=hpb]) #page-records>.hpb-sv,html[data-mode=hpb] #page-records>:not(.hpb-sv){display:none!important}';
 function goTab(n){var t=document.querySelector('[data-page="'+n+'"]');if(t)t.click();}
 var MK='fppc_mode',mode='';try{mode=localStorage.getItem(MK)||'';}catch(e){}
-css.textContent+='.hpb-sw{display:none!important}html[data-mode=fac] .hpb-x,html[data-mode=fac] #hpb{display:none!important}html[data-mode=hpb] #page-records>:not(.hpb-x),html[data-mode=hpb] #page-summary>:not(.hpb-x){display:none!important}';
+css.textContent+='.hpb-sw{display:none!important}html[data-mode=fac] .hpb-x,html[data-mode=fac] #hpb{display:none!important}html[data-mode=hpb] #page-summary>:not(.hpb-x){display:none!important}';
 function overview(){var month=mon.value,s=sess(),now=latest(month),list2=[],gaps=0,done=0;
 B.forEach(function(p){p.b.forEach(function(n){var d=where[n][0];if(s.role==='district'&&d!==s.district)return;var k=now[n],x=k?score(all[k]):null;if(k){done++;gaps+=x.n;}list2.push({b:n,d:d,m:p.m,x:x,p:x?pct(x.y,x.y+x.n):null});});});
 function open(x){return btn(x.b,function(){openKey='';blk.value=x.b;load();fill();window.scrollTo(0,0);});}
@@ -29538,7 +29538,7 @@ if(rank.length){wide(box,'Top 5 blocks',['Block','District','Score','Gaps'],rank
 else box.appendChild(el('p',null,'No scored follow-ups for this month yet.'));});}
 function pages(){views();var name=blk.value,s=sess(),choose=!!s,on=choose?mode==='hpb':!!name,root_=document.documentElement;
 if(choose){try{mode=localStorage.getItem(MK)||'fac';}catch(e){mode=mode||'fac';}on=mode==='hpb';root_.setAttribute('data-mode',mode);view(on);}else root_.removeAttribute('data-mode');
-root_.toggleAttribute('data-hpb',on);if(!on)return;[recBox,sumBox].forEach(function(b){if(b)b.parentNode.open=true;});if(!name){overview();return;}
+root_.toggleAttribute('data-hpb',on);if(!on)return;if(sumBox)sumBox.parentNode.open=true;if(!name){overview();return;}
 var month=mon.value,now=latest(month),e=all[id()]||all[now[name]],r=score(e),d=where[name]?where[name][0]:'',p=pct(r.y,r.y+r.n),n=e?filled(e):0;
 Object.keys(P).forEach(function(page){var box=P[page];box.textContent='';
 var h=el('div','hpb-hero');h.append(el('h2',null,page==='home'?'PRAYASS: High Priority Block Follow-up':name+' block dashboard'),el('div',null,[name,d+' district',month,e&&e.who].filter(Boolean).join(' · ')));box.appendChild(h);
