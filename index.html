@@ -29304,7 +29304,7 @@ var css=el('style');css.textContent='.hpb-sw{display:flex;gap:8px;max-width:960p
 css.textContent+='.hpb-dl{display:flex;flex-wrap:wrap;gap:8px}';
 css.textContent+='.hpb-act{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:14px 0 6px;padding:4px 2px 8px;-webkit-overflow-scrolling:touch}.hpb-act button.btn{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid transparent;font:700 13.5px/1 var(--sans);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.14);transition:transform .08s,filter .15s,box-shadow .15s}.hpb-act button.btn:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 3px 8px rgba(0,0,0,.18)}.hpb-act button.btn:active:not(:disabled){transform:scale(.97)}.hpb-act button.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}.hpb-act .b-sub{background:linear-gradient(#26a65b,#15803d);color:#fff}.hpb-act .b-edit{background:#fff6dc;color:#8a5a00;border-color:#f0c04a}.hpb-act .b-del{background:#fff;color:#b42318;border-color:#f1a9a2}.hpb-act .b-dl{background:#fff;color:var(--teal-900,#0f4c5c);border-color:var(--teal-700,#2a7f8f)}'
 +'.hpb-sv{margin:0 0 14px;border:1.5px solid #15803d;border-radius:12px;background:#f0fdf4;overflow:hidden;box-shadow:0 1px 4px rgba(21,128,61,.18)}.hpb-sv>summary{background:linear-gradient(#26a65b,#15803d);color:#fff;font-weight:700;font-size:15px;padding:12px 14px;cursor:pointer}.hpb-sv>div{padding:6px 12px 10px}.hpb-sv .hpb-q{border-bottom:1px solid #bbf7d0;padding:8px 0}.hpb-sv .hpb-q:last-child{border-bottom:0}.hpb-sv button.btn{min-height:34px;padding:6px 14px;border-radius:999px;font:700 13px var(--sans);cursor:pointer;background:#fff;border:1.5px solid #15803d;color:#15803d}.hpb-sv button.btn.s-del{border-color:#f1a9a2;color:#b42318}.hpb-sv button.btn:hover{filter:brightness(.96)}';
-css.textContent+='.hpb-mrow{display:flex;gap:8px;align-items:stretch}.hpb-mrow select{flex:1;min-width:0}#hpb button.b-rst{flex:0 0 auto;white-space:nowrap;padding:0 14px;border-radius:9px;border:1.5px solid #f1a9a2;background:#fff;color:#b42318;font:700 13px var(--sans);cursor:pointer}#hpb button.b-rst:disabled{opacity:.42;cursor:not-allowed}#hpb button.b-rst:hover:not(:disabled){background:#fff1f0}';
+css.textContent+='.hpb-mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.hpb-mrow select{flex:1 0 100%;min-width:0}#hpb button.b-rst{flex:1 0 auto;min-height:40px;white-space:nowrap;padding:0 14px;border-radius:9px;border:1.5px solid #f1a9a2;background:#fff;color:#b42318;font:700 13px var(--sans);cursor:pointer}#hpb button.b-rst:disabled{opacity:.42;cursor:not-allowed}#hpb button.b-rst:hover:not(:disabled){background:#fff1f0}';
 document.head.appendChild(css);
 // district:block names as used in Visit details, in the same order as B (blank = no match)
 var V=('Mayurbhanj:Baripada,Betnoti,Bijatala,Gopabandhunagar,Jamda|Baleshwar:Nilgiri;Bargarh:Paikmal;Ganjam:Chikiti,Ganjam,Surada|Anugul:Palalahada,Anugul;Mayurbhanj:Kaptipada,Kuliana|'+
@@ -29346,9 +29346,12 @@ mon.type='month';mon.value=new Date().toLocaleDateString('en-CA').slice(0,7);dat
 var mrow=el('div','hpb-mrow');mode.parentNode.appendChild(mrow);mrow.appendChild(mode);
 bRst=el('button','btn b-rst','\u21BA Reset');bRst.type='button';mrow.appendChild(bRst);
 bRst.onclick=function(){openKey='';editKey='';blk.value='';mon.value='';who.value='';date.value='';mode.value='';load();};   // clears only these five fields; saved entries and drafts are untouched
+var bClr=el('button','btn b-rst','\u2715 Clear checklist');bClr.type='button';mrow.appendChild(bClr);
+bClr.onclick=function(){if(!blk.value||!mon.value||readOnly()||locked())return;
+if(!confirm('Clear all checklist answers for '+blk.value+', '+mon.value+'?'))return;rec.v={};save();load();};
 var info=el('p');info.setAttribute('role','status');root.appendChild(info);
 var body=el('div');root.appendChild(body);
-var rec={v:{}},all={},ok=true,drafts={},DK='fppc_hpb_draft_v1',editKey='',bSub,bEdit,bDel,bRst;
+var rec={v:{}},all={},ok=true,drafts={},DK='fppc_hpb_draft_v1',editKey='',bSub,bEdit,bDel,bRst,bClr;
 try{drafts=JSON.parse(localStorage.getItem(DK)||'{}')||{};}catch(e){drafts={};}
 function storeDraft(){try{localStorage.setItem(DK,JSON.stringify(drafts));}catch(e){}}
 try{all=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){ok=false;}
@@ -29365,7 +29368,7 @@ window.__hpbPending=function(){return Object.keys(all).filter(function(k){return
 window.__hpbWipe=function(){Object.keys(all).forEach(function(k){if(!all[k].dirty)delete all[k];});store();try{localStorage.removeItem(TS);}catch(e){}};
 function locked(){var k=id(),e=all[k];return !!(e&&!e.del&&editKey!==k&&!drafts[k]);}   // a submitted entry stays locked until Edit is pressed
 function btns(){if(!bSub)return;var k=id(),e=all[k],has=!!(e&&!e.del),ro=readOnly(),lk=locked(),ready=!!(blk.value&&mon.value);
-bRst.disabled=false;bSub.disabled=!ready||ro||lk;bEdit.disabled=!has||!lk||ro;bDel.disabled=ro||!(has||drafts[k]);}
+bRst.disabled=false;if(bClr)bClr.disabled=!ready||ro||lk||!Object.keys(rec.v).some(function(q){return rec.v[q].a||rec.v[q].r;});bSub.disabled=!ready||ro||lk;bEdit.disabled=!has||!lk||ro;bDel.disabled=ro||!(has||drafts[k]);}
 function status(){if(readOnly()){info.textContent='View only: entered by '+by(openKey,all[openKey])+'. State and district logins cannot change assessor entries.';btns();return;}
 var k=id(),e=all[k],n=Object.keys(rec.v).filter(function(q){return rec.v[q].a||rec.v[q].r;}).length,m;
 if(!blk.value||!mon.value)m='Select a block and month to start filling.';
