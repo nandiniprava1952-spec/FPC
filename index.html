@@ -21732,7 +21732,7 @@ var __async = (__this, __arguments, generator) => {
       <label>Assessor 2<input type="text" id="assessorName2" placeholder="Name &amp; designation"></label>
       <label>Assessor 3<input type="text" id="assessorName3" placeholder="Name &amp; designation"></label>
       <div class="geo-field" id="geoTagLabel">
-        <span style="display:flex;align-items:center;justify-content:space-between;gap:8px;">📍 Home location (GPS) <button type="button" id="geoResetBtn" title="Clear the location and detect it again" onclick="resetGeoTag()" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:2px 10px;font:700 10.5px inherit;font-family:inherit;cursor:pointer;text-transform:none;letter-spacing:0;">↺ Reset</button></span>
+        <span>📍 Home location (GPS)</span>
         <div id="geoTagBox" role="button" tabindex="0" title="Tap to re-detect location" onclick="captureGeoTag()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();captureGeoTag();}">
           <input type="text" id="geoArea" placeholder="Detecting area…" readonly tabindex="-1">
           <div id="geoTagDisplay"></div>
@@ -28760,16 +28760,6 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
 })();
 
 </script>
-<script>
-/* Reset beside Home location (GPS): clear the detected place and detect it again */
-function resetGeoTag(){
-  ['geoArea','geoLat','geoLng','geoAccuracy'].forEach(function(id){ var e = document.getElementById(id); if(e) e.value = ''; });
-  var d = document.getElementById('geoTagDisplay'); if(d){ d.textContent = ''; d.style.display = 'none'; }
-  var st = document.getElementById('geoTagStatus'); if(st) st.textContent = '';
-  window._geoLastStart = 0;
-  if(typeof captureGeoTag === 'function') captureGeoTag();
-}
-</script>
 <script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 <style id="fppc-net-install-style">
 .netpill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid rgba(255,255,255,.35);border-radius:99px;font:600 12px system-ui,Segoe UI,Arial,sans-serif;color:#fff;background:rgba(20,10,0,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);white-space:nowrap;text-shadow:none}
@@ -29335,9 +29325,7 @@ mon.type='month';mon.value=new Date().toLocaleDateString('en-CA').slice(0,7);dat
 ['','Physical','Telephonic'].forEach(function(v){mode.add(new Option(v||'Select',v));});
 var mrow=el('div','hpb-mrow');mode.parentNode.appendChild(mrow);mrow.appendChild(mode);
 bRst=el('button','btn b-rst','\u21BA Reset');bRst.type='button';mrow.appendChild(bRst);
-bRst.onclick=function(){if(!blk.value||!mon.value||readOnly()||locked())return;
-if(!confirm('Clear every answer on this form? Saved follow-ups stay as they are until you press Submit.'))return;
-var k=id();delete drafts[k];if(all[k]&&!all[k].del){drafts[k]={v:{}};editKey=k;}storeDraft();note='';load();};
+bRst.onclick=function(){openKey='';editKey='';blk.value='';mon.value='';who.value='';date.value='';mode.value='';load();};   // clears only these five fields; saved entries and drafts are untouched
 var info=el('p');info.setAttribute('role','status');root.appendChild(info);
 var body=el('div');root.appendChild(body);
 var rec={v:{}},all={},ok=true,drafts={},DK='fppc_hpb_draft_v1',editKey='',bSub,bEdit,bDel,bRst;
@@ -29357,7 +29345,7 @@ window.__hpbPending=function(){return Object.keys(all).filter(function(k){return
 window.__hpbWipe=function(){Object.keys(all).forEach(function(k){if(!all[k].dirty)delete all[k];});store();try{localStorage.removeItem(TS);}catch(e){}};
 function locked(){var k=id(),e=all[k];return !!(e&&!e.del&&editKey!==k&&!drafts[k]);}   // a submitted entry stays locked until Edit is pressed
 function btns(){if(!bSub)return;var k=id(),e=all[k],has=!!(e&&!e.del),ro=readOnly(),lk=locked(),ready=!!(blk.value&&mon.value);
-bRst.disabled=!ready||ro||lk;bSub.disabled=!ready||ro||lk;bEdit.disabled=!has||!lk||ro;bDel.disabled=ro||!(has||drafts[k]);}
+bRst.disabled=false;bSub.disabled=!ready||ro||lk;bEdit.disabled=!has||!lk||ro;bDel.disabled=ro||!(has||drafts[k]);}
 function status(){if(readOnly()){info.textContent='View only: entered by '+by(openKey,all[openKey])+'. State and district logins cannot change assessor entries.';btns();return;}
 var k=id(),e=all[k],n=Object.keys(rec.v).filter(function(q){return rec.v[q].a||rec.v[q].r;}).length,m;
 if(!blk.value||!mon.value)m='Select a block and month to start filling.';
