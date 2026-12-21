@@ -1415,10 +1415,17 @@
 }
 
 /* Dashboard: top-bar Dashboard button removed (PC + mobile); dashboard page hidden on mobile */
-#topbarDashboardBtn{display:none !important}
+@media (min-width:769px){ #topbarDashboardBtn{display:none !important} }
 @media (max-width:768px){
-  #tabDashboard,#page-dashboard,#page-dashboard.active{display:none !important}
+  #cloudChip{flex-wrap:wrap}
+  #cloudChip .cc-who,#cloudChip .cc-st{flex:1 1 calc(50% - 4px);min-width:0}
+  #cloudChip .cc-st{text-align:right}
+  #topbarDashboardBtn,#cloudChip button#topbarDashboardBtn{display:inline-flex !important;flex:1 1 calc(50% - 4px);justify-content:center;align-items:center;height:42px;border-radius:999px !important;background:#fff !important;color:#7a2e00 !important;border:0 !important;font:800 14px var(--sans) !important}
+  #cloudChip button#topbarToggleBtn{flex:1 1 calc(50% - 4px);justify-content:center}
 }
+#metaFieldsWrap select option{background:#fff;color:#2a1500}
+@media (max-width:768px){ #page-dashboard > .mob-dash-strip{padding-bottom:4px !important} }
+#visitSummaryBar .vs-place{flex:1 1 100%;font-size:15px;font-weight:800}
 /* hide the Filled/status badge before the visit-details tab */
 #visitStatusBadge,.visit-badge{display:none !important}
 
@@ -1436,7 +1443,6 @@
 
 /* mobile: no Dashboard button, no sync (⟳) button, Log out as compact button at top-right beside the Odisha line */
 @media (max-width:700px){
-  #topbarDashboardBtn{display:none !important}
   #ccSync{display:none !important}
   .brand-row{position:relative}
   .brand-eyebrow{padding-right:84px;min-height:28px;box-sizing:border-box}
@@ -21614,7 +21620,7 @@ var __async = (__this, __arguments, generator) => {
 </head>
 <body>
 
-<div class="topbar">
+<div class="topbar collapsed">
   <div class="topbar-inner">
     <div class="brand-row">
       <div>
@@ -21623,8 +21629,8 @@ var __async = (__this, __arguments, generator) => {
         <p class="brand-sub">Must-check points compiled from District departmental MCH briefings — Lab · IPD · NICU/PICU/MNCU · Blood Storage · OPD · Pharmacy · Labour Room · Maternity OT</p>
       </div>
       <button type="button" id="topbarDashboardBtn" style="display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:12px;font-weight:600;color:#fde8d8;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:7px 12px;cursor:pointer;white-space:nowrap;transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,.2)'" onmouseout="this.style.background='rgba(255,255,255,.10)'">📊 Dashboard</button>
-      <button type="button" id="topbarToggleBtn" class="topbar-toggle-btn" aria-expanded="true" aria-controls="metaFieldsWrap">
-        <span id="visitStatusBadge" class="visit-badge"></span><span id="topbarToggleLabel">Hide visit details</span><span id="topbarToggleIcon" class="topbar-toggle-icon">▾</span>
+      <button type="button" id="topbarToggleBtn" class="topbar-toggle-btn" aria-expanded="false" aria-controls="metaFieldsWrap">
+        <span id="visitStatusBadge" class="visit-badge"></span><span id="topbarToggleLabel">Show visit details</span><span id="topbarToggleIcon" class="topbar-toggle-icon">▾</span>
       </button>
     </div>
     <div id="visitSummaryBar" role="button" tabindex="0" title="Tap to edit visit details"></div>
@@ -28319,6 +28325,8 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       var ph = document.createComment('swap');
       out.parentNode.insertBefore(ph, out);   /* remember Log out's slot in the chip */
       brand.appendChild(out);                 /* Log out joins the top row */
+      var dash = $('topbarDashboardBtn');
+      if(dash) ph.parentNode.insertBefore(dash, ph);  /* mobile Dashboard button, beside the toggle */
       ph.parentNode.insertBefore(tgl, ph);    /* toggle takes Log out's old slot */
       ph.remove();
     }
@@ -29079,14 +29087,13 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     badge.classList.toggle('ok', !missing.length);
 
     var name=val('facilityName'), type=val('facilityType'), blk=val('blockName'), dist=val('districtName'), dt=fmtDate(val('visitDate')), area=val('geoArea');
-    var place=[blk, dist].filter(Boolean).join(', ');
     var parts=[];
     parts.push('<span>'+esc(name||'Facility name not set')+'</span>');
     if(type)  parts.push('<span>'+esc(type)+'</span>');
-    if(place) parts.push('<span>'+esc(place)+'</span>');
     if(dt)    parts.push('<span>'+esc(dt)+'</span>');
     if(area)  parts.push('<span>📍 '+esc(area)+'</span>');
-    var html=parts.join(' <span style="opacity:.5">·</span> ');
+    var html='<span class="vs-place">District: '+esc(dist||'not selected')+' | Block: '+esc(blk||'not selected')+'</span>';
+    html+=parts.join(' <span style="opacity:.5">·</span> ');
     if(missing.length) html+=' <span class="vs-missing">— missing: '+esc(missing.join(', '))+'</span>';
     html+='<span class="vs-hint">Tap to edit ▾</span>';
     if(bar.innerHTML!==html) bar.innerHTML=html;
