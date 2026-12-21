@@ -29523,7 +29523,7 @@ css.textContent+='#page-records>.hpb-sv{max-width:960px;margin:12px auto}html:no
 css.textContent+='html[data-hpb] #page-home>.hpb-about{display:none!important}.hpb-pg .hpb-about{display:block;padding:0}.hpb-pg>label{display:block;margin:14px 0 4px}.hpb-pg table{width:100%}.hpb-ar{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.hpb-ar .hpb-c b{font-size:15px;margin-top:6px}html[data-hpb] #page-dashboard>.hpb-pg{padding-bottom:12px}';
 function goTab(n){var t=document.querySelector('[data-page="'+n+'"]');if(t)t.click();}
 var MK='fppc_mode',mode='';try{mode=localStorage.getItem(MK)||'';}catch(e){}
-css.textContent+='html[data-hpbhide] #page-home>.hpb-pg,html[data-hpbhide] #page-home>.hpb-about,html[data-hpbhide] #page-dashboard>.hpb-pg,html[data-hpbhide] #page-dashboard>.hpb-x{display:none!important}';
+css.textContent+='html[data-role=assessor] #page-home>.hpb-pg,html[data-role=assessor] #page-home>.hpb-about,html[data-role=assessor] #page-dashboard>.hpb-pg,html[data-role=assessor] #page-dashboard>.hpb-x,html[data-role=district] #page-home>.hpb-pg,html[data-role=district] #page-home>.hpb-about,html[data-role=district] #page-dashboard>.hpb-pg,html[data-role=district] #page-dashboard>.hpb-x{display:none!important}';
 css.textContent+='.hpb-sw{display:none!important}html[data-mode=fac] .hpb-x,html[data-mode=fac] #hpb{display:none!important}html[data-mode=hpb] #page-summary>:not(.hpb-x){display:none!important}';
 function overview(){var month=mon.value,s=sess(),now=latest(month),list2=[],gaps=0,done=0;
 B.forEach(function(p){p.b.forEach(function(n){var d=where[n][0];if(s.role==='district'&&d!==s.district)return;var k=now[n],x=k?score(all[k]):null;if(k){done++;gaps+=x.n;}list2.push({b:n,d:d,m:p.m,x:x,p:x?pct(x.y,x.y+x.n):null});});});
