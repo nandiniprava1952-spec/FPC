@@ -29312,7 +29312,9 @@ mon.type='month';mon.value=new Date().toLocaleDateString('en-CA').slice(0,7);dat
 ['','Physical','Telephonic'].forEach(function(v){mode.add(new Option(v||'Select',v));});
 var info=el('p');info.setAttribute('role','status');root.appendChild(info);
 var body=el('div');root.appendChild(body);
-var rec={v:{}},all={},ok=true;
+var rec={v:{}},all={},ok=true,drafts={},DK='fppc_hpb_draft_v1',editKey='',bSub,bEdit,bDel;
+try{drafts=JSON.parse(localStorage.getItem(DK)||'{}')||{};}catch(e){drafts={};}
+function storeDraft(){try{localStorage.setItem(DK,JSON.stringify(drafts));}catch(e){}}
 try{all=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){ok=false;}
 var openKey='',TS='fppc_hpb_ts',running=null,timer,note='';
 function sess(){return window.__cloud&&window.__cloud.session();}
@@ -29323,17 +29325,37 @@ function by(k,e){var m=k.split('|')[1].split('#')[1];return m?(e&&e.ownerName)||
 function id(){return openKey||blk.value+'|'+mon.value+suffix();}
 function visible(k){var s=sess();if(!s||s.role==='state')return true;if(s.role==='assessor')return mine(k,s);return all[k].district===s.district;}
 function store(){if(ok){try{localStorage.setItem(KEY,JSON.stringify(all));}catch(e){ok=false;}}}
-window.__hpbPending=function(){return Object.keys(all).filter(function(k){return all[k].dirty;}).length;};
+window.__hpbPending=function(){return Object.keys(all).filter(function(k){return all[k].dirty;}).length+Object.keys(drafts).length;};
 window.__hpbWipe=function(){Object.keys(all).forEach(function(k){if(!all[k].dirty)delete all[k];});store();try{localStorage.removeItem(TS);}catch(e){}};
-function status(){if(readOnly()){info.textContent='View only: entered by '+by(openKey,all[openKey])+'. State and district logins cannot change assessor entries.';return;}var n=Object.keys(rec.v).filter(function(k){return rec.v[k].a||rec.v[k].r;}).length;
-var e=all[id()];info.textContent=(blk.value&&mon.value?n+' of '+total+' indicators filled. '+(!ok?'Could not save on this device.':!e?'':e.dirty?'Saved on this device, waiting to sync.':'Synced to cloud.'):'Select a block and month to start filling.')+(note?' '+note:'');}
-function save(){if(!blk.value||!mon.value||readOnly())return;rec.who=who.value;rec.date=date.value;rec.mode=mode.value;var w=where[blk.value];rec.district=w?w[0]:'';var ss=sess();if(ss&&ss.role==='assessor'){rec.ownerSlot=ss.slot;rec.ownerName=ss.name||'';}rec.updatedAt=new Date().toISOString();rec.dirty=true;all[id()]=rec;
-store();status();list();clearTimeout(timer);timer=setTimeout(sync,3000);}
-function load(){var on=!!(blk.value&&mon.value);rec=all[id()]||{v:{}};
+function locked(){var k=id(),e=all[k];return !!(e&&!e.del&&editKey!==k&&!drafts[k]);}   // a submitted entry stays locked until Edit is pressed
+function btns(){if(!bSub)return;var k=id(),e=all[k],has=!!(e&&!e.del),ro=readOnly(),lk=locked(),ready=!!(blk.value&&mon.value);
+bSub.disabled=!ready||ro||lk;bEdit.disabled=!has||!lk||ro;bDel.disabled=ro||!(has||drafts[k]);}
+function status(){if(readOnly()){info.textContent='View only: entered by '+by(openKey,all[openKey])+'. State and district logins cannot change assessor entries.';btns();return;}
+var k=id(),e=all[k],n=Object.keys(rec.v).filter(function(q){return rec.v[q].a||rec.v[q].r;}).length,m;
+if(!blk.value||!mon.value)m='Select a block and month to start filling.';
+else{m=n+' of '+total+' indicators filled. ';
+if(!ok)m+='Could not save on this device.';
+else if(locked())m+=(e.dirty?'Submitted, waiting to sync.':'Submitted and synced.')+' Press Edit to change it.';
+else m+=drafts[k]?'Not submitted yet. Press Submit to save.':(e&&!e.del?'Editing. Press Submit to save your changes.':'Press Submit to save.');}
+info.textContent=m+(note?' '+note:'');btns();}
+function collect(){rec.who=who.value;rec.date=date.value;rec.mode=mode.value;}
+function save(){if(!blk.value||!mon.value||readOnly()||locked())return;collect();drafts[id()]=rec;storeDraft();status();}   // typing keeps a draft on this device only; nothing is uploaded until Submit
+function load(){var on=!!(blk.value&&mon.value),src=drafts[id()]||all[id()];rec=src&&!src.del?JSON.parse(JSON.stringify(src)):{v:{}};if(!rec.v)rec.v={};
 var p=B.filter(function(p){return p.b.indexOf(blk.value)>=0;})[0];
 who.value=rec.who!=null?rec.who:(p?p.m:'');date.value=rec.date||'';mode.value=rec.mode||'';
 body.querySelectorAll('[data-k]').forEach(function(i){i.value=(rec.v[i.dataset.k]||{})[i.dataset.f]||'';});
-var ro=readOnly();body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on||ro;});[who,date,mode].forEach(function(i){i.disabled=ro;});status();}
+var off=readOnly()||locked();body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on||off;});[who,date,mode].forEach(function(i){i.disabled=off;});status();}
+function submit(){if(!blk.value||!mon.value){info.textContent='Select a block and month first.';blk.focus();return;}if(readOnly()||locked())return;collect();
+if(!Object.keys(rec.v).some(function(q){return rec.v[q].a||rec.v[q].r;})){info.textContent='Fill at least one indicator before submitting.';return;}
+var k=id(),w=where[blk.value],ss=sess();rec.district=w?w[0]:'';if(ss&&ss.role==='assessor'){rec.ownerSlot=ss.slot;rec.ownerName=ss.name||'';}
+rec.updatedAt=new Date().toISOString();rec.dirty=true;all[k]=JSON.parse(JSON.stringify(rec));delete drafts[k];storeDraft();editKey='';store();note='';
+load();list();views();if(window.__recRedraw)try{window.__recRedraw();}catch(e){}sync();}
+function removeEntry(k){var e=all[k];if(readOnlyKey(k))return;
+var p=k.split('|');if(!confirm('Delete the follow-up for '+p[0]+', '+p[1].split('#')[0]+'?'+(e&&!e.del?' This also removes it from the cloud.':'')))return;
+delete drafts[k];storeDraft();
+if(e&&!e.del)all[k]={del:true,dirty:true,district:e.district||'',updatedAt:new Date().toISOString(),v:{}};
+if(editKey===k)editKey='';if(id()===k)openKey='';store();load();list();views();if(window.__recRedraw)try{window.__recRedraw();}catch(x){}sync();}
+function readOnlyKey(k){var s=sess();return !!(s&&s.role!=='assessor'&&/#a\d/.test(k));}
 A.forEach(function(a,i){var d=el('details');d.appendChild(el('summary',null,(i+1)+'. '+a.n));
 a.q.forEach(function(q,j){var row=el('div','hpb-q'+(q.yn?'':' w'));row.appendChild(el('span',null,q.t));
 function add(node,f,label){node.dataset.k=i+'.'+j;node.dataset.f=f;node.setAttribute('aria-label',label+': '+q.t);
@@ -29342,6 +29364,9 @@ if(q.yn){var s=el('select');['','Yes','No','NA'].forEach(function(v){s.add(new O
 var t=el('input');t.placeholder=q.yn?'Quantity / remarks':'Answer';add(t,'r',t.placeholder);d.appendChild(row);});
 body.appendChild(d);});
 blk.onchange=mon.onchange=function(){openKey='';load();fill();};who.onchange=date.onchange=function(){save();fill();};who.oninput=date.oninput=mode.oninput=save;
+var act=el('div','hpb-dl');root.appendChild(act);
+function abtn(t,f){var b=el('button','btn',t);b.type='button';b.onclick=f;act.appendChild(b);return b;}
+bSub=abtn('Submit',submit);bEdit=abtn('Edit',function(){if(!locked())return;editKey=id();load();});bDel=abtn('Delete',function(){var k=id();if(all[k]&&!all[k].del)removeEntry(k);else if(drafts[k]&&confirm('Discard what you typed for this block and month?')){delete drafts[k];storeDraft();load();}});
 var bar=el('div','hpb-dl');root.appendChild(bar);
 function report(){if(!blk.value||!mon.value){info.textContent='Select a block and month before downloading.';blk.focus();return null;}
 var rows=[['Block',blk.value],['Month',mon.value],['Monitor',who.value],['Date',date.value],['Mode',mode.value],[],['Sl. No','Area','Indicator','Status','Answer / remarks']];
@@ -29356,28 +29381,30 @@ button('Download monthly report (.xlsx)',function(rows){
 var ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();ws['!cols']=[{wch:8},{wch:38},{wch:70},{wch:10},{wch:40}];
 XLSX.utils.book_append_sheet(wb,ws,'Follow-up');XLSX.writeFile(wb,fname('.xlsx'));});
 var saved=el('details');saved.appendChild(el('summary',null,'Saved follow-ups'));var rows=el('div');saved.appendChild(rows);root.insertBefore(saved,top);
-function list(){rows.textContent='';var keys=Object.keys(all).filter(visible).sort(function(a,b){return b.split('|')[1].localeCompare(a.split('|')[1])||a.localeCompare(b);});
+function list(){rows.textContent='';var keys=Object.keys(all).filter(function(k){return visible(k)&&!all[k].del;}).sort(function(a,b){return b.split('|')[1].localeCompare(a.split('|')[1])||a.localeCompare(b);});
 saved.firstChild.textContent='Saved follow-ups ('+keys.length+')';
 keys.forEach(function(k){var p=k.split('|'),m=p[1].split('#'),e=all[k];var r=el('div','hpb-q w');
 r.appendChild(el('span',null,p[0]+', '+m[0]+(m[1]?', '+by(k,e):'')+(e.who?', '+e.who:'')+(e.dirty?' (not synced)':'')));
-var o=el('button','btn','Open');o.type='button';o.onclick=function(){openEntry(k);};r.appendChild(o);rows.appendChild(r);});}
+var ro=readOnlyKey(k),g=el('div','hpb-dl'),o=el('button','btn',ro?'View':'Edit');o.type='button';o.onclick=function(){openEntry(k);if(!ro){editKey=k;load();}};g.appendChild(o);
+if(!ro){var d=el('button','btn','Delete');d.type='button';d.onclick=function(){removeEntry(k);};g.appendChild(d);}r.appendChild(g);rows.appendChild(r);});}
 // entries typed before sync existed
 function adopt(){Object.keys(all).forEach(function(k){var e=all[k];if(e.updatedAt)return;var p=k.split('|'),w=where[p[0]],n=p[0]+'|'+p[1].split('#')[0]+suffix();
 e.district=w?w[0]:'';e.updatedAt=new Date().toISOString();e.dirty=true;delete all[k];all[n]=e;});store();}
-function take(k,r){var mine=all[k];if(mine&&mine.dirty&&mine.updatedAt>r.updatedAt)return;r.dirty=false;all[k]=r;}
+function take(k,r){var mine=all[k];if(mine&&mine.dirty&&mine.updatedAt>r.updatedAt)return;if(mine&&mine.del&&mine.dirty)return;r.dirty=false;all[k]=r;}
 async function run(){var c=window.__cloud;adopt();
 var send=Object.keys(all).filter(function(k){return all[k].dirty&&visible(k);}),refused=[];
-for(var i=0;i<send.length;i+=20){var items=send.slice(i,i+20).map(function(k){var p=k.split('|');return{key:k,block:p[0],month:p[1].split('#')[0],district:all[k].district,rec:JSON.parse(JSON.stringify(all[k]))};});
+for(var i=0;i<send.length;i+=20){var items=send.slice(i,i+20).map(function(k){var p=k.split('|');return{key:k,op:all[k].del?'del':'',block:p[0],month:p[1].split('#')[0],district:all[k].district,rec:JSON.parse(JSON.stringify(all[k]))};});
 var res=await c.api('hpb_push',{items:items});
-items.forEach(function(it){var e=all[it.key];if(res.saved.indexOf(it.key)>=0&&e&&e.updatedAt===it.rec.updatedAt)e.dirty=false;});
-res.newer.forEach(function(x){all[x.key]=x.rec;all[x.key].dirty=false;});
+items.forEach(function(it){var e=all[it.key];if(res.saved.indexOf(it.key)>=0&&e&&e.updatedAt===it.rec.updatedAt){if(e.del)delete all[it.key];else e.dirty=false;}});
+res.newer.forEach(function(x){if(x.deleted){delete all[x.key];return;}all[x.key]=x.rec;all[x.key].dirty=false;});
 refused=refused.concat(res.rejected);}
 var since=Number(localStorage.getItem(TS))||0,more=true;
-while(more){var got=await c.api('hpb_pull',{since:since});got.items.forEach(function(x){take(x.key,x.rec);});since=got.serverTs;more=got.more;}
+while(more){var got=await c.api('hpb_pull',{since:since});got.items.forEach(function(x){if(x.deleted){var m=all[x.key];if(!m||!m.dirty)delete all[x.key];}else take(x.key,x.rec);});since=got.serverTs;more=got.more;}
 store();if(ok)localStorage.setItem(TS,String(since));
 note=refused.length?'Not accepted by cloud: '+refused.map(function(r){return r.key.split('|')[0]+' ('+r.reason+')';}).join(', ')+'.':'';}
-function sync(){if(running)return running;if(!sess()||!navigator.onLine)return Promise.resolve();
-running=run().catch(function(e){note=/Unknown action/.test(e.message)?'Cloud sync needs the new Apps Script version.':'Sync failed, will retry.';}).then(function(){running=null;
+var again=false;
+function sync(){if(running){again=true;return running;}if(!sess()||!navigator.onLine)return Promise.resolve();
+running=run().catch(function(e){note=/Unknown action/.test(e.message)?'Cloud sync needs the new Apps Script version.':'Sync failed, will retry.';}).then(function(){running=null;if(again){again=false;setTimeout(sync,0);}
 if(!root.contains(document.activeElement))load();else status();list();views();if(window.__recRedraw)try{window.__recRedraw();}catch(e){}});return running;}
 window.__hpbSync=sync;
 window.__hpbRows=function(){return keysFor('').map(function(k){var p=k.split('|'),m=p[1].split('#'),e=all[k],w=where[p[0]],no=0;
