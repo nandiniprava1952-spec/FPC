@@ -29562,10 +29562,21 @@ var l=el('label',null,'Month '),i=el('input');i.type='month';i.value=month;i.onc
 grid(box,[card('Assigned blocks',list2.length),card('Followed up',done,pct(done,list2.length)),card('Pending',list2.length-done),card('Gaps marked "No"',gaps)]);
 if(!list2.length){box.appendChild(el('p',null,'No high priority blocks are assigned in this district.'));return;}
 if(page==='home'){var two=el('div','hpb-two'),right=el('div'),bd=info_.querySelector('.hpb-bd');if(bd){var cp=bd.cloneNode(true);cp.classList.remove('paired');two.appendChild(cp);}two.appendChild(right);box.appendChild(two);wide(right,'Blocks',['Block','District','Monitor','Score'],list2.map(function(x){return[open(x),x.d,x.m,x.x?txt(x.p):'Pending'];}));return;}
-var rank=list2.filter(function(x){return x.p!==null;}).sort(function(a,b){return b.p-a.p||a.x.n-b.x.n;});
-function row(x){return[open(x),x.d,txt(x.p),x.x.n];}
-if(rank.length){wide(box,'Top 5 blocks',['Block','District','Score','Gaps'],rank.slice(0,5).map(row));wide(box,'Lowest 5 blocks',['Block','District','Score','Gaps'],rank.slice(-5).reverse().map(row));}
-else box.appendChild(el('p',null,'No scored follow-ups for this month yet.'));});}
+charts(box,month);});}
+function columns(box,title,items){var sec=el('section','hpb-cs');sec.appendChild(el('h3',null,title));box.appendChild(sec);
+if(!items.length){sec.appendChild(el('p',null,'No scored follow-ups for this month yet.'));return;}
+var w=el('div','hpb-cols');items.forEach(function(x){var c=el('div','hpb-col'),t=el('div','hpb-track'),i=el('i','m-'+(x.p>=80?'g':x.p>=50?'a':'r'));
+i.style.height=x.p+'%';t.appendChild(i);c.append(el('b',null,x.p+'%'),t,x.open?btn(x.label,x.open):el('span',null,x.label));c.title=x.label+': '+x.p+'%';w.appendChild(c);});sec.appendChild(w);}
+function charts(box,month){var s=sess(),asg=s&&s.role==='assessor'?assigned():null,now=latest(month),list=[],dist={};
+B.forEach(function(p){if(asg&&asg.indexOf(p)<0)return;p.b.forEach(function(n){var d=where[n][0];if(s&&s.role==='district'&&d!==s.district)return;if(!now[n])return;var x=score(all[now[n]]);if(!(x.y+x.n))return;
+var g=dist[d]=dist[d]||{y:0,n:0};g.y+=x.y;g.n+=x.n;list.push({label:n,p:pct(x.y,x.y+x.n),gaps:x.n,open:function(){openKey='';blk.value=n;load();fill();window.scrollTo(0,0);}});});});
+list.sort(function(a,b){return b.p-a.p||a.gaps-b.gaps;});
+var pair=el('div','hpb-pair');box.appendChild(pair);
+columns(pair,'\uD83C\uDFC6 Top 5 best performing',list.slice(0,5));
+columns(pair,'\u26A0\uFE0F Top 5 needs attention',list.slice(-5).reverse());
+columns(box,'District performance: Composite Health Index',Object.keys(dist).map(function(d){return{label:d,p:pct(dist[d].y,dist[d].y+dist[d].n)};}).sort(function(a,b){return b.p-a.p||a.label.localeCompare(b.label);}));
+columns(box,'Block performance: Composite Health Index',list);}
+css.textContent+='.hpb-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}.hpb-pair>*{min-width:0}.hpb-cs h3{color:#0d2b4e;margin:16px 0 8px;font-size:16px}.hpb-cols{display:flex;gap:6px;overflow-x:auto;background:#fff;border:1px solid #dbe4ee;border-radius:12px;padding:12px 8px}.hpb-col{flex:1 0 58px;max-width:90px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;text-align:center}.hpb-track{width:28px;height:150px;display:flex;align-items:flex-end;background:#e8eef5;border-radius:5px 5px 0 0}.hpb-track i{display:block;width:100%;border-radius:5px 5px 0 0}.hpb-track .m-g{background:#1a7a4a}.hpb-track .m-a{background:#C8962E}.hpb-track .m-r{background:#b03a2e}.hpb-col span,.hpb-col button.btn{width:100%;padding:2px 0;margin:0;border:0;background:none;font:600 11px/1.3 var(--sans);color:#1a1a2e;overflow-wrap:anywhere}.hpb-col button.btn{text-decoration:underline;cursor:pointer}';
 function pages(){views();var name=blk.value,s=sess(),choose=!!s,on=choose?mode==='hpb':!!name,root_=document.documentElement;
 if(choose){try{mode=localStorage.getItem(MK)||'fac';}catch(e){mode=mode||'fac';}on=mode==='hpb';root_.setAttribute('data-mode',mode);view(on);}else root_.removeAttribute('data-mode');
 root_.toggleAttribute('data-hpb',on);if(!on)return;if(sumBox)sumBox.parentNode.open=true;if(!name){overview();return;}
@@ -29580,10 +29591,7 @@ if(page==='home')return;
 if(r.gaps.length)wide(box,'Action points for '+name,['Area','Item marked "No"','Remarks'],r.gaps);
 var trend=Object.keys(all).filter(function(k){return k.split('|')[0]===name&&visible(k)&&filled(all[k]);}).sort().map(function(k){var x=score(all[k]);return[k.split('|')[1].split('#')[0],filled(all[k]),txt(pct(x.y,x.y+x.n)),x.n];});
 if(trend.length)wide(box,'Month-wise trend',['Month','Filled','Score','Gaps'],trend);
-var rank=Object.keys(now).map(function(b){var x=score(all[now[b]]);return{b:b,p:pct(x.y,x.y+x.n),n:x.n};}).filter(function(x){return x.p!==null;}).sort(function(a,b){return b.p-a.p||a.n-b.n;});
-function row(x){return[btn(x.b,function(){openKey='';blk.value=x.b;load();fill();window.scrollTo(0,0);}),where[x.b]?where[x.b][0]:'',txt(x.p),x.n];}
-if(rank.length){wide(box,'Top 5 blocks, '+month,['Block','District','Score','Gaps'],rank.slice(0,5).map(row));
-wide(box,'Lowest 5 blocks, '+month,['Block','District','Score','Gaps'],rank.slice(-5).reverse().map(row));}});}
+charts(box,month);});}
 function exit(){openKey='';blk.value='';load();}
 b1.addEventListener('click',exit);
 window.__hpbPages=pages;
