@@ -29462,9 +29462,11 @@ var data=[['Block',p[0]],['Month',m],['Monitor',e.who||''],['Date',e.date||''],[
 A.forEach(function(a,i){a.q.forEach(function(q,j){var v=e.v[i+'.'+j]||{};data.push([i+1,a.n,q.t,v.a||'',v.r||'']);});});
 var ws=XLSX.utils.aoa_to_sheet(data),wb=XLSX.utils.book_new();ws['!cols']=[{wch:8},{wch:38},{wch:70},{wch:10},{wch:40}];
 XLSX.utils.book_append_sheet(wb,ws,'Follow-up');XLSX.writeFile(wb,('HPB_'+p[0]+'_'+m+'.xlsx').replace(/[^\w.-]+/g,'_'));}
+function limited(){var s=sess();return !!(s&&(s.role==='assessor'||s.role==='district'));}
 function views(){
-about();
-if(dashBox){if(mon.value)dm.i.value=mon.value;var o=dm.out;o.textContent='';var list=[];var s=sess(),done={},dist={},partner={},pending=[],n=0,t=0;
+var no=limited();if(no){info_.textContent='';dm.out.textContent='';Object.keys(P).forEach(function(k){P[k].textContent='';});}else about();
+if(dashBox)dashBox.parentNode.hidden=no;
+if(dashBox&&!no){if(mon.value)dm.i.value=mon.value;var o=dm.out;o.textContent='';var list=[];var s=sess(),done={},dist={},partner={},pending=[],n=0,t=0;
 keysFor(dm.i.value).forEach(function(k){done[k.split('|')[0]]=1;});
 B.forEach(function(p){p.b.forEach(function(name){var d=where[name][0];if(s&&s.role==='district'&&d!==s.district)return;if(s&&s.role==='assessor'){var asg=assigned();if(asg&&asg.indexOf(p)<0)return;}var ok1=done[name]?1:0;t++;n+=ok1;list.push([name,d]);
 [[dist,d],[partner,p.o]].forEach(function(g){var c=g[0][g[1]]=g[0][g[1]]||[0,0];c[0]+=ok1;c[1]++;});
