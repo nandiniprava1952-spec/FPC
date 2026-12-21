@@ -28577,6 +28577,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     if(!chip) buildChip();
     document.documentElement.dataset.role = sess.role;
     window.__cloud = { api: api, session: function(){ return sess; } };
+    if(window.__hpbPages) window.__hpbPages();
     if(window.__hpbSync) window.__hpbSync();
     if(sess.role === 'district') applyLock(); else unlock();
     status(); syncNow(false);
@@ -29360,7 +29361,7 @@ function load(){var on=!!(blk.value&&mon.value),src=drafts[id()]||all[id()];rec=
 var p=B.filter(function(p){return p.b.indexOf(blk.value)>=0;})[0];
 who.value=rec.who!=null?rec.who:(p?p.m:'');date.value=rec.date||'';mode.value=rec.mode||'';
 body.querySelectorAll('[data-k]').forEach(function(i){i.value=(rec.v[i.dataset.k]||{})[i.dataset.f]||'';});
-var off=readOnly()||locked();body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on||off;});[who,date,mode].forEach(function(i){i.disabled=off;});status();}
+var off=readOnly()||locked();body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on||off;});[who,date,mode].forEach(function(i){i.disabled=off;});status();if(window.__hpbPages)window.__hpbPages();}
 function submit(){if(!blk.value||!mon.value){info.textContent='Select a block and month first.';blk.focus();return;}if(readOnly()||locked())return;collect();
 if(!Object.keys(rec.v).some(function(q){return rec.v[q].a||rec.v[q].r;})){info.textContent='Fill at least one indicator before submitting.';return;}
 var k=id(),w=where[blk.value],ss=sess();rec.district=w?w[0]:'';if(ss&&ss.role==='assessor'){rec.ownerSlot=ss.slot;rec.ownerName=ss.name||'';}
@@ -29458,7 +29459,58 @@ if(!gaps.length)out.appendChild(el('p',null,'No item is marked "No" for this mon
 else{table(out,['Block','Area','Item marked "No"','Remarks'],gaps);
 out.appendChild(btn('Download action list (.xlsx)',function(){var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([['Block','Area','Item marked No','Remarks']].concat(gaps));ws['!cols']=[{wch:24},{wch:40},{wch:70},{wch:40}];XLSX.utils.book_append_sheet(wb,ws,'Actions');XLSX.writeFile(wb,'HPB_actions_'+sm.i.value+'.xlsx');}));}}
 }
-document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-page]'))views();});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-page]')){views();if(window.__hpbPages)window.__hpbPages();}});
+var P={};['home','dashboard'].forEach(function(n){var pg=document.getElementById('page-'+n);if(pg){P[n]=el('div','hpb-pg');pg.insertBefore(P[n],pg.firstChild);}});
+css.textContent+='.hpb-pg{display:none}html[data-hpb] .hpb-pg{display:block;max-width:1100px;margin:0 auto;padding:16px 14px 90px;font-family:var(--sans);color:#1a1a2e}html[data-hpb] #page-home>:not(.hpb-pg),html[data-hpb] #page-dashboard>:not(.hpb-pg):not(.hpb-x){display:none!important}.hpb-hero{background:linear-gradient(135deg,#0d2b4e,#1F4E79);color:#fff;border-bottom:4px solid #C8962E;border-radius:14px;padding:22px}.hpb-hero h2{margin:0 0 6px;font-size:22px;color:#f0d080}.hpb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}.hpb-c{background:#fff;border:1px solid #d8e4f0;border-top:3px solid #2E75B6;border-radius:10px;padding:12px}.hpb-c b{display:block;font-size:24px;color:#0d2b4e}.hpb-bar{height:8px;background:#e8eef5;border-radius:4px;margin-top:6px}.hpb-bar i{display:block;height:100%;border-radius:4px}.hpb-pg table{background:#fff;font-size:13px}.hpb-pg h3{color:#0d2b4e;margin:18px 0 4px}.hpb-pg .hpb-w{overflow-x:auto}';
+function score(e){var r={y:0,n:0,gaps:[],areas:A.map(function(){return[0,0];})};if(e)A.forEach(function(a,i){a.q.forEach(function(q,j){var v=e.v[i+'.'+j];if(!q.yn||!v)return;if(v.a==='Yes'){r.y++;r.areas[i][0]++;r.areas[i][1]++;}else if(v.a==='No'){r.n++;r.areas[i][1]++;r.gaps.push([a.n,q.t,v.r||'']);}});});return r;}
+function pct(y,t){return t?Math.round(100*y/t):null;}
+function txt(p){return p===null?'–':p+'%';}
+function bar(p){var b=el('div','hpb-bar'),i=el('i');i.style.width=(p||0)+'%';i.style.background=p>=80?'#1a7a4a':p>=50?'#C8962E':'#b03a2e';b.appendChild(i);return b;}
+function card(label,value,p){var c=el('div','hpb-c');c.append(el('span',null,label),el('b',null,value));if(p!==undefined)c.appendChild(bar(p));return c;}
+function grid(box,cards){var g=el('div','hpb-g');cards.forEach(function(c){g.appendChild(c);});box.appendChild(g);}
+function wide(box,title,head,data){box.appendChild(el('h3',null,title));var w=el('div','hpb-w');box.appendChild(w);table(w,head,data);}
+function latest(month){var m={};keysFor(month).forEach(function(k){var n=k.split('|')[0];if(!m[n]||all[k].updatedAt>all[m[n]].updatedAt)m[n]=k;});return m;}
+function goTab(n){var t=document.querySelector('[data-page="'+n+'"]');if(t)t.click();}
+var MK='fppc_mode',mode='fac';try{mode=localStorage.getItem(MK)||'fac';}catch(e){}
+var ms=el('div','hpb-mode'),mf=btn('Facility checklist',function(){setMode('fac');}),mh=btn('HPB checklist',function(){setMode('hpb');});ms.append(mf,mh);
+var ph=document.getElementById('page-home');if(ph)ph.parentNode.insertBefore(ms,ph);
+css.textContent+='.hpb-sw,.hpb-mode{display:none!important}html[data-role=state] .hpb-mode,html[data-role=district] .hpb-mode{display:flex!important;gap:8px;max-width:960px;margin:12px auto;padding:0 12px}.hpb-mode button{flex:1}.hpb-mode button[aria-pressed=true]{background:#0d2b4e;color:#fff}html[data-mode=fac] .hpb-x,html[data-mode=fac] #hpb{display:none!important}html[data-mode=hpb] #page-records>:not(.hpb-x),html[data-mode=hpb] #page-summary>:not(.hpb-x){display:none!important}';
+function setMode(m){mode=m;try{localStorage.setItem(MK,m);}catch(e){}if(m==='fac')exit();else pages();views();
+if(m==='hpb')[recBox,sumBox].forEach(function(b){if(b)b.parentNode.open=true;});}
+function overview(){var month=mon.value,s=sess(),now=latest(month),list2=[],gaps=0,done=0;
+B.forEach(function(p){p.b.forEach(function(n){var d=where[n][0];if(s.role==='district'&&d!==s.district)return;var k=now[n],x=k?score(all[k]):null;if(k){done++;gaps+=x.n;}list2.push({b:n,d:d,m:p.m,x:x,p:x?pct(x.y,x.y+x.n):null});});});
+function open(x){return btn(x.b,function(){openKey='';blk.value=x.b;load();fill();window.scrollTo(0,0);});}
+Object.keys(P).forEach(function(page){var box=P[page];box.textContent='';
+var h=el('div','hpb-hero');h.append(el('h2',null,page==='home'?'PRAYASS: High Priority Block Follow-up':'High priority blocks dashboard'),el('div',null,(s.role==='district'?s.district+' district':'All districts')+' · select a block to see its details'));box.appendChild(h);
+var l=el('label',null,'Month '),i=el('input');i.type='month';i.value=month;i.onchange=function(){mon.value=i.value;openKey='';load();};l.appendChild(i);box.appendChild(l);
+grid(box,[card('Assigned blocks',list2.length),card('Followed up',done,pct(done,list2.length)),card('Pending',list2.length-done),card('Gaps marked "No"',gaps)]);
+if(!list2.length){box.appendChild(el('p',null,'No high priority blocks are assigned in this district.'));return;}
+if(page==='home'){wide(box,'Blocks',['Block','District','Monitor','Score'],list2.map(function(x){return[open(x),x.d,x.m,x.x?txt(x.p):'Pending'];}));return;}
+var rank=list2.filter(function(x){return x.p!==null;}).sort(function(a,b){return b.p-a.p||a.x.n-b.x.n;});
+function row(x){return[open(x),x.d,txt(x.p),x.x.n];}
+if(rank.length){wide(box,'Top 5 blocks',['Block','District','Score','Gaps'],rank.slice(0,5).map(row));wide(box,'Lowest 5 blocks',['Block','District','Score','Gaps'],rank.slice(-5).reverse().map(row));}
+else box.appendChild(el('p',null,'No scored follow-ups for this month yet.'));});}
+function pages(){var name=blk.value,s=sess(),choose=!!s&&s.role!=='assessor',on=choose?mode==='hpb':!!name,root_=document.documentElement;
+if(choose){root_.setAttribute('data-mode',mode);mf.setAttribute('aria-pressed',!on);mh.setAttribute('aria-pressed',on);view(on);}else root_.removeAttribute('data-mode');
+root_.toggleAttribute('data-hpb',on);if(!on)return;if(!name){overview();return;}
+var month=mon.value,now=latest(month),e=all[id()]||all[now[name]],r=score(e),d=where[name]?where[name][0]:'',p=pct(r.y,r.y+r.n),n=e?filled(e):0;
+Object.keys(P).forEach(function(page){var box=P[page];box.textContent='';
+var h=el('div','hpb-hero');h.append(el('h2',null,page==='home'?'PRAYASS: High Priority Block Follow-up':name+' block dashboard'),el('div',null,[name,d+' district',month,e&&e.who].filter(Boolean).join(' · ')));box.appendChild(h);
+grid(box,[card('Indicators filled',n+' / '+total,pct(n,total)),card('Availability score',txt(p),p),card('Gaps marked "No"',r.n),card('Items marked "Yes"',r.y)]);
+var acts=el('div','hpb-dl');acts.append(btn('Open checklist',function(){goTab('checklist');view(true);}),btn(page==='home'?'View dashboard':'Home',function(){goTab(page==='home'?'dashboard':'home');}),btn('All blocks / exit block',exit));box.appendChild(acts);
+box.appendChild(el('h3',null,A.length+' follow-up areas'));
+grid(box,A.map(function(a,i){var x=r.areas[i],q=pct(x[0],x[1]),done=e?a.q.filter(function(z,j){var v=e.v[i+'.'+j];return v&&(v.a||v.r);}).length:0;var c=card((i+1)+'. '+a.n,txt(q),q);c.appendChild(el('small',null,done+' of '+a.q.length+' filled'));return c;}));
+if(page==='home')return;
+if(r.gaps.length)wide(box,'Action points for '+name,['Area','Item marked "No"','Remarks'],r.gaps);
+var trend=Object.keys(all).filter(function(k){return k.split('|')[0]===name&&visible(k)&&filled(all[k]);}).sort().map(function(k){var x=score(all[k]);return[k.split('|')[1].split('#')[0],filled(all[k]),txt(pct(x.y,x.y+x.n)),x.n];});
+if(trend.length)wide(box,'Month-wise trend',['Month','Filled','Score','Gaps'],trend);
+var rank=Object.keys(now).map(function(b){var x=score(all[now[b]]);return{b:b,p:pct(x.y,x.y+x.n),n:x.n};}).filter(function(x){return x.p!==null;}).sort(function(a,b){return b.p-a.p||a.n-b.n;});
+function row(x){return[btn(x.b,function(){openKey='';blk.value=x.b;load();fill();window.scrollTo(0,0);}),where[x.b]?where[x.b][0]:'',txt(x.p),x.n];}
+if(rank.length){wide(box,'Top 5 blocks, '+month,['Block','District','Score','Gaps'],rank.slice(0,5).map(row));
+wide(box,'Lowest 5 blocks, '+month,['Block','District','Score','Gaps'],rank.slice(-5).reverse().map(row));}});}
+function exit(){openKey='';blk.value='';load();}
+b1.addEventListener('click',exit);
+window.__hpbPages=pages;
 load();list();views();sync();
 })();
 </script>
