@@ -28278,7 +28278,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   window.getFacilityKey = function(name){
     var d = ($('districtName')||{}).value || '', dt = ($('visitDate')||{}).value || '';
     var m = /^(\d{4})-(\d{2})/.exec(dt);
-    return 'facility:' + (slug(name) || 'unnamed_facility') + (d ? '@' + slug(d) : '') + (m ? '~' + m[1] + '-' + m[2] : '') + (sess && sess.role === 'assessor' ? '#a' + sess.slot : '');
+    return 'facility:' + (slug(name) || 'unnamed_facility') + (d ? '@' + slug(d) : '') + (m ? '~' + m[1] + '-' + m[2] : '') + (sess && sess.role === 'assessor' ? (sess.sfx || '#a' + sess.slot) : '');
   };
 
   /* ---- API ---- */
@@ -28286,7 +28286,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     var u = url(); if(!u) throw new Error('Cloud URL not set');
     var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 30000);
     try{
-      var body = Object.assign({ action: action, role: sess && sess.role, district: sess && sess.district, slot: sess && sess.slot, passcode: sess && sess.passcode }, extra || {});
+      var body = Object.assign({ action: action, role: sess && sess.role, district: sess && sess.district, slot: sess && sess.slot, name: sess && sess.name, passcode: sess && sess.passcode }, extra || {});
       var res = await fetch(u, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), signal: ctl.signal });
       var j = await res.json();
       if(!j.ok){ var e = new Error(j.error || 'Server error'); e.auth = !!j.auth; throw e; }
@@ -28299,7 +28299,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   function status(msg, cls){
     if(!chip) return;
     var q = (J(LS_Q, [])||[]).length;
-    var who = sess ? (sess.role === 'state' ? 'State' : sess.role === 'assessor' ? 'Assessor ' + sess.slot : sess.district) : '';
+    var who = sess ? (sess.role === 'state' ? 'State' : sess.role === 'assessor' ? 'Assessor ' + sess.slot + (sess.name ? ' \u00b7 ' + sess.name : '') : sess.district) : '';
     var last = localStorage.getItem(LS_LAST);
     var rej = (J(LS_REJ, [])||[]).length;
     var txt = msg || (!navigator.onLine ? 'Offline' : q ? q + ' pending' : rej ? rej + ' not saved to cloud' : last ? 'Synced ' + last : 'Ready');
@@ -28379,6 +28379,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       r.items.forEach(function(it){
         if(pend[it.key]) return;
         if(sess.role === 'assessor' && !it.deleted && it.rec && Number(it.rec.ownerSlot) !== Number(sess.slot)) return;
+        if(sess.role === 'assessor' && sess.sfx && /#a\d:/.test(it.key) && it.key.slice(-sess.sfx.length) !== sess.sfx) return;   /* another person's entry on this login */
         if(it.deleted){ delete perf[it.key]; delete com[it.key]; return; }
         var l = perf[it.key];
         if(!l || l._demo || (l.updatedAt || '') <= ((it.rec && it.rec.updatedAt) || '')){
@@ -28398,6 +28399,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   }
   async function syncNow(manual){
     status('Syncing…', 'busy');
+    if(window.__hpbSync) window.__hpbSync();
     await flush(); await pull(true);
     if(window.renderDashboard) try{ window.renderDashboard(); }catch(e){}
     if(manual && window.showToast) try{ showToast('Sync complete', {duration:1800}); }catch(e){}
@@ -28459,7 +28461,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       if(!rec || rec._demo) return;
       if(sess.role === 'district' && rec.district !== sess.district) return;
       addNa(rec);
-      if(sess.role === 'assessor') rec.ownerSlot = sess.slot;   /* server re-stamps this; keeps each assessor's records separate */
+      if(sess.role === 'assessor'){ rec.ownerSlot = sess.slot; rec.ownerName = sess.name || ''; rec.ownerKey = sess.nameKey || ''; }   /* server re-stamps this; keeps each assessor's records separate */
       if(up){
         var tch = touchedNow();
         mergeRec(rec, prev, tch);
@@ -28525,6 +28527,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       '<h2>FPC Login</h2>' +
       '<div class="cl-tabs"><button type="button" data-r="district" class="on">District</button><button type="button" data-r="state">State</button><button type="button" data-r="assessor">Assessor</button></div>' +
       '<label id="clSlotWrap" style="display:none">Assessor<select id="clSlot"><option value="">Select assessor…</option><option value="1">Assessor 1</option><option value="2">Assessor 2</option><option value="3">Assessor 3</option></select></label>' +
+      '<label id="clNameWrap" style="display:none">Your name<input id="clName" type="text" maxlength="40" autocomplete="name" placeholder="Your full name (needed to see only your entries)"></label>' +
       '<label id="clDistWrap">District<select id="clDist"><option value="">Select district…</option>' + dists.map(function(d){ return '<option>' + d + '</option>'; }).join('') + '</select></label>' +
       '<label>Passcode<span class="cl-pw"><input id="clPass" type="password" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Enter passcode"><button type="button" id="clShow" aria-label="Show passcode">👁</button></span></label>' +
       '<label id="clUrlWrap">Cloud URL (Apps Script /exec)<input id="clUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>' +
@@ -28534,7 +28537,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     $('clShow').onclick = function(){ var p = $('clPass'); p.type = p.type === 'password' ? 'text' : 'password'; };
     var role = 'district';
     ov.querySelectorAll('.cl-tabs button').forEach(function(b){
-      b.onclick = function(){ role = b.dataset.r; ov.querySelectorAll('.cl-tabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); $('clDistWrap').style.display = role === 'district' ? '' : 'none'; $('clSlotWrap').style.display = role === 'assessor' ? '' : 'none'; };
+      b.onclick = function(){ role = b.dataset.r; ov.querySelectorAll('.cl-tabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); $('clDistWrap').style.display = role === 'district' ? '' : 'none'; $('clSlotWrap').style.display = role === 'assessor' ? '' : 'none'; $('clNameWrap').style.display = role === 'assessor' ? '' : 'none'; };
     });
     if(url()) $('clUrlWrap').style.display = 'none'; else if(CLOUD_URL_DEFAULT === '') $('clUrl').value = '';
     $('clPass').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('clGo').click(); });
@@ -28544,16 +28547,20 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       var sl = $('clSlot').value;
       if(role === 'district' && !d){ err.textContent = 'Select district'; return; }
       if(role === 'assessor' && !sl){ err.textContent = 'Select Assessor 1, 2 or 3'; return; }
+      var nm = ($('clName').value || '').trim().replace(/\s+/g, ' ');
+      if(role === 'assessor' && !slug(nm)){ err.textContent = 'Enter your name'; return; }
       if(!p){ err.textContent = 'Enter passcode'; return; }
       if(!url()){ var u = $('clUrl').value.trim(); if(!/^https:\/\/script\.google\.com\//.test(u)){ err.textContent = 'Enter valid Apps Script URL'; return; } localStorage.setItem(LS_URL, u); }
       if(!navigator.onLine){ err.textContent = 'Internet required for login'; return; }
       $('clGo').disabled = true; $('clGo').textContent = 'Checking…';
       try{
-        sess = { role: role, district: role === 'district' ? d : '', slot: role === 'assessor' ? Number(sl) : 0, passcode: p };
+        sess = { role: role, district: role === 'district' ? d : '', slot: role === 'assessor' ? Number(sl) : 0, name: role === 'assessor' ? nm : '', passcode: p };
         var r = await api('login');
-        sess = { role: r.role, district: r.district || '', slot: r.role === 'assessor' ? Number(r.slot || sl) : 0, passcode: p }; S(LS_SESS, sess);
-        var uid = sess.role + ':' + (sess.role === 'assessor' ? sess.slot : sess.district);
-        if(localStorage.getItem(LS_USER) !== uid){        // different user on this device → drop previous cache
+        sess = { role: r.role, district: r.district || '', slot: r.role === 'assessor' ? Number(r.slot || sl) : 0, name: r.role === 'assessor' ? (r.name || nm) : '', nameKey: r.role === 'assessor' ? (r.nameKey || slug(nm)) : '', passcode: p };
+        if(sess.role === 'assessor') sess.sfx = '#a' + sess.slot + ':' + sess.nameKey;
+        S(LS_SESS, sess);
+        var uid = sess.role + ':' + (sess.role === 'assessor' ? sess.slot + ':' + sess.nameKey : sess.district), prevUid = localStorage.getItem(LS_USER);
+        if(prevUid !== uid && !(sess.role === 'assessor' && prevUid === 'assessor:' + sess.slot)){   /* an old login without a name keeps its unsynced data */        // different user on this device → drop previous cache
           [LS_PERF, LS_COM, LS_TS, LS_Q, LS_LAST, LS_REJ].forEach(function(k){ localStorage.removeItem(k); });
           localStorage.setItem(LS_USER, uid);
         }
@@ -28568,10 +28575,14 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   function start(){
     if(ov){ ov.remove(); ov = null; }
     if(!chip) buildChip();
+    document.documentElement.dataset.role = sess.role;
+    window.__cloud = { api: api, session: function(){ return sess; } };
+    if(window.__hpbSync) window.__hpbSync();
     if(sess.role === 'district') applyLock(); else unlock();
     status(); syncNow(false);
   }
   function wipeLocal(){
+    if(window.__hpbWipe) window.__hpbWipe();
     ['nqas_section_saves', LS_PERF, LS_COM, LS_TS, LS_Q, LS_LAST, LS_REJ, LS_USER, LS_SESS].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
   }
   async function logout(){
@@ -28582,8 +28593,10 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       pend = (J(LS_Q, [])||[]).length;
       if(pend){ status(); alert(pend + ' record(s) could not be synced to the cloud, so log out was cancelled to avoid losing them.\n\nCheck the connection, tap the sync button, then try again.'); return; }
     }
+    if(window.__hpbSync && navigator.onLine) await window.__hpbSync();
+    var hpbLeft = window.__hpbPending ? window.__hpbPending() : 0;
     var rej = (J(LS_REJ, [])||[]).length;
-    var warn = (pend ? pend + ' record(s) not yet synced (you are offline) will be LOST.\n\n' : '') + (rej ? rej + ' record(s) the cloud refused to store will be LOST.\n\n' : '');
+    var warn = (hpbLeft ? hpbLeft + ' block follow-up(s) not yet synced will stay on this device.\n\n' : '') + (pend ? pend + ' record(s) not yet synced (you are offline) will be LOST.\n\n' : '') + (rej ? rej + ' record(s) the cloud refused to store will be LOST.\n\n' : '');
     if(!confirm(warn + 'Log out? Local data on this device is cleared (synced data stays in the cloud).')) return;
     wipeLocal(); location.reload();
   }
@@ -28656,7 +28669,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   setInterval(function(){ if(sess && !document.hidden){ flush(); pull(false); } }, 60000);
 
   sess = J(LS_SESS, null);
-  if(sess && sess.role && sess.passcode){ start(); }
+  if(sess && sess.role && sess.passcode && (sess.role !== 'assessor' || sess.nameKey)){ start(); }
   else { sess = null; buildLogin(); }
 })();
 
@@ -28675,8 +28688,14 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   async function load(){
     var body = $('recBody'); body.innerHTML = '<tr><td colspan="9" style="padding:16px;color:#8a8674;">Loading…</td></tr>';
     try{ await window.dashLoadAllFacilityRecords(); }catch(e){}   // pulls cloud + merges into local cache
+    try{ if(window.__hpbSync) await window.__hpbSync(); }catch(e){}   // block follow-ups share this list
+    build();
+  }
+  function build(){
     var perf = {}; try{ perf = JSON.parse(localStorage.getItem('mch_facility_performance') || '{}'); }catch(e){}
+    var hpb = []; try{ hpb = window.__hpbRows ? window.__hpbRows() : []; }catch(e){}
     rows = Object.keys(perf).filter(function(k){ return !perf[k]._demo && k.indexOf('demo:') !== 0; }).map(function(k){ var r = perf[k]; r.__key = k; return r; })
+      .concat(hpb)
       .sort(function(a, b){ return (b.updatedAt || '').localeCompare(a.updatedAt || ''); });
     var uniq = function(f){ return rows.map(f).filter(function(v, i, a){ return v && a.indexOf(v) === i; }).sort(); };
     fill($('recDist'), uniq(function(r){ return r.district; }), 'All districts');
@@ -28695,10 +28714,19 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     $('recCount').textContent = list.length + ' of ' + rows.length + ' record(s)';
     if(!list.length){ body.innerHTML = '<tr><td colspan="9" style="padding:16px;color:#8a8674;">No records.</td></tr>'; return; }
     body.innerHTML = list.map(function(r, i){
+      if(r.__hpb){
+        var hu = r.updatedAt ? new Date(r.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+        return '<tr style="border-top:1px solid var(--line);">' +
+          '<td class="rec-td rec-name"><strong>' + esc(r.facilityName) + '</strong>' + (r.ownerName ? '<div style="font-size:11.5px;color:#8a5030;">by ' + esc(r.ownerName) + '</div>' : '') + '</td><td class="rec-td" data-label="District">' + esc(r.district) + '</td><td class="rec-td" data-label="Block">' + esc(r.block) + '</td>' +
+          '<td class="rec-td" data-label="Type">' + esc(r.facilityType) + '</td><td class="rec-td" data-label="Visit date">' + esc(r.visitDate) + '</td>' +
+          '<td class="rec-td" data-label="Score">' + (r.overallDone || 0) + '/' + (r.overallTotal || 0) + ' <span style="font-weight:400;color:#8a8674;">filled</span></td>' +
+          '<td class="rec-td" data-label="Remarks">' + (r.remarksCount || 0) + ' marked No</td><td class="rec-td" data-label="Updated" style="white-space:nowrap;">' + esc(hu) + '</td>' +
+          '<td class="rec-td rec-act"><button type="button" class="rec-open rec-btn" data-k="' + esc(r.__key) + '">Open</button></td></tr>';
+      }
       var pct = r.overallPct || 0, c = (typeof dashPctColor === 'function') ? dashPctColor(pct) : { text: '#2a1500' };
       var upd = r.updatedAt ? new Date(r.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
       return '<tr style="border-top:1px solid var(--line);">' +
-        '<td class="rec-td rec-name"><strong>' + esc(r.facilityName) + '</strong></td><td class="rec-td" data-label="District">' + esc(r.district) + '</td><td class="rec-td" data-label="Block">' + esc(r.block) + '</td>' +
+        '<td class="rec-td rec-name"><strong>' + esc(r.facilityName) + '</strong>' + (r.ownerName ? '<div style="font-size:11.5px;color:#8a5030;">by ' + esc(r.ownerName) + '</div>' : '') + '</td><td class="rec-td" data-label="District">' + esc(r.district) + '</td><td class="rec-td" data-label="Block">' + esc(r.block) + '</td>' +
         '<td class="rec-td" data-label="Type">' + esc(r.facilityType) + '</td><td class="rec-td" data-label="Visit date">' + esc(r.visitDate) + '</td>' +
         '<td class="rec-td" data-label="Score" style="font-weight:700;color:' + c.text + ';">' + pct + '% <span style="font-weight:400;color:#8a8674;">(' + (r.overallDone || 0) + '/' + (r.overallTotal || 0) + ')</span></td>' +
         '<td class="rec-td" data-label="Remarks">' + (r.remarksCount || 0) + '</td><td class="rec-td" data-label="Updated" style="white-space:nowrap;">' + esc(upd) + '</td>' +
@@ -28706,6 +28734,8 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     }).join('');
   }
   document.addEventListener('click', function(e){
+    var o = e.target.closest && e.target.closest('.rec-open');
+    if(o){ if(window.__hpbOpen) window.__hpbOpen(o.dataset.k); return; }
     var b = e.target.closest && e.target.closest('.rec-del'); if(!b) return;
     var k = b.dataset.k, r = rows.filter(function(x){ return x.__key === k; })[0]; if(!r) return;
     if(!confirm('Delete record for "' + r.facilityName + '" (' + (r.visitMonth || 'no month') + ')?\nThis also removes it from the cloud.')) return;
@@ -28718,10 +28748,11 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   });
   ['recSearch','recDist','recType','recMonth'].forEach(function(id){ $(id).addEventListener('input', draw); $(id).addEventListener('change', draw); });
   $('recRefresh').onclick = load;
+  window.__recRedraw = build;   // block follow-up module calls this after it syncs
   $('recExport').onclick = function(){
-    var list = filtered(), head = ['Facility','District','Block','Type','Visit date','Visit month','Done','Total','Percent','Remarks','Updated'];
+    var list = filtered(), head = ['Facility','District','Block','Type','Visit date','Visit month','Done','Total','Percent','Remarks','Updated','Entered by'];
     var q = function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var csv = [head.join(',')].concat(list.map(function(r){ return [r.facilityName, r.district, r.block, r.facilityType, r.visitDate, r.visitMonth, r.overallDone, r.overallTotal, r.overallPct, r.remarksCount, r.updatedAt].map(q).join(','); })).join('\n');
+    var csv = [head.join(',')].concat(list.map(function(r){ return [r.facilityName, r.district, r.block, r.facilityType, r.visitDate, r.visitMonth, r.overallDone, r.overallTotal, r.overallPct, r.remarksCount, r.updatedAt, r.ownerName].map(q).join(','); })).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
     a.download = 'FPPC_Records_' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
@@ -29250,7 +29281,21 @@ A=A.map(function(a){return{n:a[0],q:a[1].split('|').map(function(t){return{yn:t[
 var total=A.reduce(function(s,a){return s+a.q.length;},0);
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 var css=el('style');css.textContent='.hpb-sw{display:flex;gap:8px;max-width:960px;margin:12px auto;padding:0 12px}.hpb-sw button{flex:1}.hpb-sw button[aria-pressed=true]{background:var(--teal-700);color:#fff}#hpb{max-width:960px;margin:0 auto;padding:0 12px 96px;font-family:var(--sans);color:var(--ink)}#hpb h2{color:var(--teal-900);font-size:19px;margin:8px 0}#hpb label{display:block;font-size:13px;font-weight:700}#hpb input,#hpb select{width:100%;box-sizing:border-box;padding:9px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink)}.hpb-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}#hpb details{background:var(--card);border:1px solid var(--line);border-radius:9px;margin:8px 0}#hpb summary{padding:12px;font-weight:700;cursor:pointer}.hpb-q{display:grid;grid-template-columns:1fr 100px 1fr;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:14px}.hpb-q.w{grid-template-columns:1fr 1fr}@media(max-width:600px){.hpb-q,.hpb-q.w{grid-template-columns:1fr}}';
+css.textContent+='html[data-role=assessor] #page-checklist>.layout,html[data-role=assessor] .hpb-sw{display:none!important}html[data-role=assessor] #hpb{display:block!important;padding-top:12px}.hpb-dl{display:flex;flex-wrap:wrap;gap:8px}';
 document.head.appendChild(css);
+// district:block names as used in Visit details, in the same order as B (blank = no match)
+var V=('Mayurbhanj:Baripada,Betnoti,Bijatala,Gopabandhunagar,Jamda|Baleshwar:Nilgiri;Bargarh:Paikmal;Ganjam:Chikiti,Ganjam,Surada|Anugul:Palalahada,Anugul;Mayurbhanj:Kaptipada,Kuliana|'+
+'Khordha:Balipatna,Tangi;Cuttack:Cuttacksadar,Mahanga,Salepur,Narasinghpur|Rayagada:Chandrapur,Kalyansingpur,Kolnara,Muniguda,Rayagada,Kasipur|Nabarangpur:Jharigam,Nandahandi,Papadahandi,Raighar,Tentulikhunti,Umerkote|'+
+'Malkangiri:Kalimela,Mathili,Korukonda,Korukonda,Podia|Nuapada:Boden,Komna,Nuapada,Sinapali;Kandhamal:Baliguda,Chakapad|Kalahandi:Bhawanipatna,Jayapatna,Kalampur,Kokasara,Lanjigarh,Madanpur Rampur,Thuamul Ram Pur|'+
+'Kandhamal:Daringibadi,Khajuripada,Phiringia,Tumudibandh,Kotagarh,Phulbani|Mayurbhanj:Morada,Rairangpur,Samakhunta,Saraskana,Tiring;Dhenkanal:Kankada Had|Jagatsinghapur:Kujang,Tirtol,Jagatsinghpur;Kendrapara:Derabish,Mahakalapada,Rajnagar|'+
+'Jajapur:Dasarathapur,Dahrmasala,Jajpur,Korei,Rasulpur,Sukinda|Koraput:Boipariguda,Jeypore,Kundura,Lamtaput,Laxmipur;Nayagarh:Dasapalla|Sambalpur:Bamra;Sundargarh:Balisankara,Bisra,Lahunipara,Nuagaon,Koida|'+
+'Balangir:Agalpur,Belpara,Balangir,Khaprakhol,Muribahal,Turekela,Saintala|Boudh:Kantamal;Jharsuguda:Lakhanpur;Sonepur:Birmaharajpur;Deogarh:Barkote;Nabarangpur:Kosagumuda,Chandahandi|'+
+'Puri:Kanas,Nimapada;Koraput:Nandapur,Narayan Patana;Sambalpur:Maneswar|Gajapati:Gumma,Mohana,Rayagada,Kasinagar;Bhadrak:Chandabali,Bhadrak|Kendujhar:Bansapal,Ghatgaon,Kendujhar Sadar,Patana,Telkoi,Harichadanpur').split('|');
+var where={};B.forEach(function(p,i){var j=0;V[i].split(';').forEach(function(g){var x=g.split(':');x[1].split(',').forEach(function(n){where[p.b[j++]]=[x[0],n];});});});
+function put(id,v){var e=document.getElementById(id);if(!e||!v||e.disabled||e.value===v)return;e.value=v;['input','change'].forEach(function(t){e.dispatchEvent(new Event(t,{bubbles:true}));});}
+function fill(){var w=where[blk.value];if(!w)return;put('districtName',w[0]);
+var d=document.getElementById('districtName');if(d&&d.value===w[0])put('blockName',w[1]);
+put('visitDate',date.value);put('assessorName',who.value);}
 var sw=el('div','hpb-sw'),root=el('div');root.id='hpb';root.hidden=true;
 var b1=el('button','btn','Facility checklist'),b2=el('button','btn','High priority block follow-up');
 sw.append(b1,b2);page.insertBefore(sw,layout);page.appendChild(root);
@@ -29269,16 +29314,26 @@ var info=el('p');info.setAttribute('role','status');root.appendChild(info);
 var body=el('div');root.appendChild(body);
 var rec={v:{}},all={},ok=true;
 try{all=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){ok=false;}
-function id(){return blk.value+'|'+mon.value;}
-function status(){var n=Object.keys(rec.v).filter(function(k){return rec.v[k].a||rec.v[k].r;}).length;
-info.textContent=blk.value&&mon.value?n+' of '+total+' indicators filled. '+(ok?'Saved on this device.':'Could not save on this device.'):'Select a block and month to start filling.';}
-function save(){if(!blk.value||!mon.value)return;rec.who=who.value;rec.date=date.value;rec.mode=mode.value;all[id()]=rec;
-if(ok){try{localStorage.setItem(KEY,JSON.stringify(all));}catch(e){ok=false;}}status();}
+var openKey='',TS='fppc_hpb_ts',running=null,timer,note='';
+function sess(){return window.__cloud&&window.__cloud.session();}
+function suffix(){var s=sess();return s&&s.role==='assessor'?(s.sfx||'#a'+s.slot):'';}
+function mine(k,s){return (s.sfx&&k.slice(-s.sfx.length)===s.sfx)||k.slice(-3)==='#a'+s.slot;}   // own name, or an older entry with no name
+function readOnly(){var s=sess();return !!(s&&s.role!=='assessor'&&openKey&&/#a\d/.test(openKey));}   // State / district may view assessor entries, not change them
+function by(k,e){var m=k.split('|')[1].split('#')[1];return m?(e&&e.ownerName)||'Assessor '+m.slice(1).split(':')[0]:'';}
+function id(){return openKey||blk.value+'|'+mon.value+suffix();}
+function visible(k){var s=sess();if(!s||s.role==='state')return true;if(s.role==='assessor')return mine(k,s);return all[k].district===s.district;}
+function store(){if(ok){try{localStorage.setItem(KEY,JSON.stringify(all));}catch(e){ok=false;}}}
+window.__hpbPending=function(){return Object.keys(all).filter(function(k){return all[k].dirty;}).length;};
+window.__hpbWipe=function(){Object.keys(all).forEach(function(k){if(!all[k].dirty)delete all[k];});store();try{localStorage.removeItem(TS);}catch(e){}};
+function status(){if(readOnly()){info.textContent='View only: entered by '+by(openKey,all[openKey])+'. State and district logins cannot change assessor entries.';return;}var n=Object.keys(rec.v).filter(function(k){return rec.v[k].a||rec.v[k].r;}).length;
+var e=all[id()];info.textContent=(blk.value&&mon.value?n+' of '+total+' indicators filled. '+(!ok?'Could not save on this device.':!e?'':e.dirty?'Saved on this device, waiting to sync.':'Synced to cloud.'):'Select a block and month to start filling.')+(note?' '+note:'');}
+function save(){if(!blk.value||!mon.value||readOnly())return;rec.who=who.value;rec.date=date.value;rec.mode=mode.value;var w=where[blk.value];rec.district=w?w[0]:'';var ss=sess();if(ss&&ss.role==='assessor'){rec.ownerSlot=ss.slot;rec.ownerName=ss.name||'';}rec.updatedAt=new Date().toISOString();rec.dirty=true;all[id()]=rec;
+store();status();list();clearTimeout(timer);timer=setTimeout(sync,3000);}
 function load(){var on=!!(blk.value&&mon.value);rec=all[id()]||{v:{}};
 var p=B.filter(function(p){return p.b.indexOf(blk.value)>=0;})[0];
 who.value=rec.who!=null?rec.who:(p?p.m:'');date.value=rec.date||'';mode.value=rec.mode||'';
 body.querySelectorAll('[data-k]').forEach(function(i){i.value=(rec.v[i.dataset.k]||{})[i.dataset.f]||'';});
-body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on;});status();}
+var ro=readOnly();body.querySelectorAll('input,select').forEach(function(i){i.disabled=!on||ro;});[who,date,mode].forEach(function(i){i.disabled=ro;});status();}
 A.forEach(function(a,i){var d=el('details');d.appendChild(el('summary',null,(i+1)+'. '+a.n));
 a.q.forEach(function(q,j){var row=el('div','hpb-q'+(q.yn?'':' w'));row.appendChild(el('span',null,q.t));
 function add(node,f,label){node.dataset.k=i+'.'+j;node.dataset.f=f;node.setAttribute('aria-label',label+': '+q.t);
@@ -29286,15 +29341,82 @@ node.addEventListener('input',function(){(rec.v[node.dataset.k]=rec.v[node.datas
 if(q.yn){var s=el('select');['','Yes','No','NA'].forEach(function(v){s.add(new Option(v||'Status',v));});add(s,'a','Status');}
 var t=el('input');t.placeholder=q.yn?'Quantity / remarks':'Answer';add(t,'r',t.placeholder);d.appendChild(row);});
 body.appendChild(d);});
-blk.onchange=mon.onchange=load;who.oninput=date.oninput=mode.oninput=save;
-var dl=el('button','btn','Download monthly report (.csv)');dl.type='button';root.appendChild(dl);
-dl.onclick=function(){if(!blk.value||!mon.value){info.textContent='Select a block and month before downloading.';blk.focus();return;}
-function c(x){x=String(x||'');if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';}
+blk.onchange=mon.onchange=function(){openKey='';load();fill();};who.onchange=date.onchange=function(){save();fill();};who.oninput=date.oninput=mode.oninput=save;
+var bar=el('div','hpb-dl');root.appendChild(bar);
+function report(){if(!blk.value||!mon.value){info.textContent='Select a block and month before downloading.';blk.focus();return null;}
 var rows=[['Block',blk.value],['Month',mon.value],['Monitor',who.value],['Date',date.value],['Mode',mode.value],[],['Sl. No','Area','Indicator','Status','Answer / remarks']];
-A.forEach(function(a,i){a.q.forEach(function(q,j){var v=rec.v[i+'.'+j]||{};rows.push([i+1,a.n,q.t,v.a,v.r]);});});
+A.forEach(function(a,i){a.q.forEach(function(q,j){var v=rec.v[i+'.'+j]||{};rows.push([i+1,a.n,q.t,v.a||'',v.r||'']);});});return rows;}
+function fname(x){return ('HPB_'+blk.value+'_'+mon.value+x).replace(/[^\w.-]+/g,'_');}
+function button(text,fn){var x=el('button','btn',text);x.type='button';x.onclick=function(){var r=report();if(r)fn(r);};bar.appendChild(x);}
+button('Download monthly report (.csv)',function(rows){
+function c(x){x=String(x);if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';}
 var u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(function(r){return r.map(c).join(',');}).join('\r\n')],{type:'text/csv'})),l=el('a');
-l.href=u;l.download=('HPB_'+blk.value+'_'+mon.value+'.csv').replace(/[^\w.-]+/g,'_');l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);};
-load();
+l.href=u;l.download=fname('.csv');l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000);});
+button('Download monthly report (.xlsx)',function(rows){
+var ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();ws['!cols']=[{wch:8},{wch:38},{wch:70},{wch:10},{wch:40}];
+XLSX.utils.book_append_sheet(wb,ws,'Follow-up');XLSX.writeFile(wb,fname('.xlsx'));});
+var saved=el('details');saved.appendChild(el('summary',null,'Saved follow-ups'));var rows=el('div');saved.appendChild(rows);root.insertBefore(saved,top);
+function list(){rows.textContent='';var keys=Object.keys(all).filter(visible).sort(function(a,b){return b.split('|')[1].localeCompare(a.split('|')[1])||a.localeCompare(b);});
+saved.firstChild.textContent='Saved follow-ups ('+keys.length+')';
+keys.forEach(function(k){var p=k.split('|'),m=p[1].split('#'),e=all[k];var r=el('div','hpb-q w');
+r.appendChild(el('span',null,p[0]+', '+m[0]+(m[1]?', '+by(k,e):'')+(e.who?', '+e.who:'')+(e.dirty?' (not synced)':'')));
+var o=el('button','btn','Open');o.type='button';o.onclick=function(){openEntry(k);};r.appendChild(o);rows.appendChild(r);});}
+// entries typed before sync existed
+function adopt(){Object.keys(all).forEach(function(k){var e=all[k];if(e.updatedAt)return;var p=k.split('|'),w=where[p[0]],n=p[0]+'|'+p[1].split('#')[0]+suffix();
+e.district=w?w[0]:'';e.updatedAt=new Date().toISOString();e.dirty=true;delete all[k];all[n]=e;});store();}
+function take(k,r){var mine=all[k];if(mine&&mine.dirty&&mine.updatedAt>r.updatedAt)return;r.dirty=false;all[k]=r;}
+async function run(){var c=window.__cloud;adopt();
+var send=Object.keys(all).filter(function(k){return all[k].dirty&&visible(k);}),refused=[];
+for(var i=0;i<send.length;i+=20){var items=send.slice(i,i+20).map(function(k){var p=k.split('|');return{key:k,block:p[0],month:p[1].split('#')[0],district:all[k].district,rec:JSON.parse(JSON.stringify(all[k]))};});
+var res=await c.api('hpb_push',{items:items});
+items.forEach(function(it){var e=all[it.key];if(res.saved.indexOf(it.key)>=0&&e&&e.updatedAt===it.rec.updatedAt)e.dirty=false;});
+res.newer.forEach(function(x){all[x.key]=x.rec;all[x.key].dirty=false;});
+refused=refused.concat(res.rejected);}
+var since=Number(localStorage.getItem(TS))||0,more=true;
+while(more){var got=await c.api('hpb_pull',{since:since});got.items.forEach(function(x){take(x.key,x.rec);});since=got.serverTs;more=got.more;}
+store();if(ok)localStorage.setItem(TS,String(since));
+note=refused.length?'Not accepted by cloud: '+refused.map(function(r){return r.key.split('|')[0]+' ('+r.reason+')';}).join(', ')+'.':'';}
+function sync(){if(running)return running;if(!sess()||!navigator.onLine)return Promise.resolve();
+running=run().catch(function(e){note=/Unknown action/.test(e.message)?'Cloud sync needs the new Apps Script version.':'Sync failed, will retry.';}).then(function(){running=null;
+if(!root.contains(document.activeElement))load();else status();list();views();if(window.__recRedraw)try{window.__recRedraw();}catch(e){}});return running;}
+window.__hpbSync=sync;
+window.__hpbRows=function(){return keysFor('').map(function(k){var p=k.split('|'),m=p[1].split('#'),e=all[k],w=where[p[0]],no=0;
+Object.keys(e.v).forEach(function(i){if(e.v[i].a==='No')no++;});
+return{__hpb:true,__key:k,facilityName:p[0],ownerName:by(k,e),district:e.district||(w?w[0]:''),block:p[0],facilityType:'Block follow-up',visitDate:e.date||'',visitMonth:m[0],
+overallDone:filled(e),overallTotal:total,overallPct:total?Math.round(100*filled(e)/total):0,remarksCount:no,updatedAt:e.updatedAt||''};});};
+window.__hpbOpen=function(k){document.getElementById('tabChecklist').click();view(true);openEntry(k);setTimeout(function(){root.scrollIntoView();},500);};window.addEventListener('online',sync);setInterval(sync,120000);
+function openEntry(k){var p=k.split('|');openKey=k;blk.value=p[0];mon.value=p[1].split('#')[0];load();fill();}
+function section(pageId,title){var pg=document.getElementById(pageId);if(!pg)return null;var d=el('details','hpb-x');d.appendChild(el('summary',null,title));var b=el('div');d.appendChild(b);pg.insertBefore(d,pg.firstChild);return b;}
+css.textContent+='.hpb-x{margin:12px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:9px;font-family:var(--sans);font-size:14px;color:var(--ink)}.hpb-x summary{padding:12px 0;font-weight:700;cursor:pointer;color:var(--teal-900)}.hpb-x>div{padding-bottom:12px;overflow-x:auto}.hpb-x table{border-collapse:collapse;width:100%;margin:8px 0}.hpb-x th,.hpb-x td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}.hpb-x input{padding:7px;font:inherit}';
+var dashBox=section('page-dashboard','High priority block coverage'),sumBox=section('page-summary','High priority block action list');
+function monthInput(box){var l=el('label',null,'Month '),i=el('input');i.type='month';i.value=new Date().toLocaleDateString('en-CA').slice(0,7);l.appendChild(i);var out=el('div');if(box){box.append(l,out);i.onchange=views;}return{i:i,out:out};}
+var dm=monthInput(dashBox),sm=monthInput(sumBox);
+function table(box,head,data){var t=el('table');[head].concat(data).forEach(function(r,i){var tr=el('tr');r.forEach(function(c){var td=el(i?'td':'th');if(c&&c.nodeType)td.appendChild(c);else td.textContent=c;tr.appendChild(td);});t.appendChild(tr);});box.appendChild(t);}
+function filled(e){return Object.keys(e.v).filter(function(k){return e.v[k].a||e.v[k].r;}).length;}
+function keysFor(month){return Object.keys(all).filter(function(k){return visible(k)&&filled(all[k])&&(!month||k.split('|')[1].split('#')[0]===month);}).sort(function(a,b){return b.split('|')[1].localeCompare(a.split('|')[1])||a.localeCompare(b);});}
+function btn(text,fn){var b=el('button','btn',text);b.type='button';b.onclick=fn;return b;}
+function xlsx(k){var p=k.split('|'),m=p[1].split('#')[0],e=all[k];
+var data=[['Block',p[0]],['Month',m],['Monitor',e.who||''],['Date',e.date||''],['Mode',e.mode||''],[],['Sl. No','Area','Indicator','Status','Answer / remarks']];
+A.forEach(function(a,i){a.q.forEach(function(q,j){var v=e.v[i+'.'+j]||{};data.push([i+1,a.n,q.t,v.a||'',v.r||'']);});});
+var ws=XLSX.utils.aoa_to_sheet(data),wb=XLSX.utils.book_new();ws['!cols']=[{wch:8},{wch:38},{wch:70},{wch:10},{wch:40}];
+XLSX.utils.book_append_sheet(wb,ws,'Follow-up');XLSX.writeFile(wb,('HPB_'+p[0]+'_'+m+'.xlsx').replace(/[^\w.-]+/g,'_'));}
+function views(){
+if(dashBox){var o=dm.out;o.textContent='';var s=sess(),done={},dist={},partner={},pending=[],n=0,t=0;
+keysFor(dm.i.value).forEach(function(k){done[k.split('|')[0]]=1;});
+B.forEach(function(p){p.b.forEach(function(name){var d=where[name][0];if(s&&s.role==='district'&&d!==s.district)return;var ok1=done[name]?1:0;t++;n+=ok1;
+[[dist,d],[partner,p.o]].forEach(function(g){var c=g[0][g[1]]=g[0][g[1]]||[0,0];c[0]+=ok1;c[1]++;});
+if(!ok1)pending.push([name,d,p.m,p.o]);});});
+o.appendChild(el('p',null,n+' of '+t+' assigned blocks followed up, '+(t-n)+' pending.'+(s&&s.role==='assessor'?' Counts only your own entries.':'')));
+[['District',dist],['Partner',partner]].forEach(function(g){table(o,[g[0],'Followed up','Assigned','Pending'],Object.keys(g[1]).sort().map(function(x){var c=g[1][x];return[x,c[0],c[1],c[1]-c[0]];}));});
+if(pending.length)table(o,['Pending block','District','Monitor','Partner'],pending);}
+if(sumBox){var out=sm.out;out.textContent='';var gaps=[];
+keysFor(sm.i.value).forEach(function(k){var e=all[k];A.forEach(function(a,i){a.q.forEach(function(q,j){var v=e.v[i+'.'+j];if(q.yn&&v&&v.a==='No')gaps.push([k.split('|')[0],a.n,q.t,v.r||'']);});});});
+if(!gaps.length)out.appendChild(el('p',null,'No item is marked "No" for this month.'));
+else{table(out,['Block','Area','Item marked "No"','Remarks'],gaps);
+out.appendChild(btn('Download action list (.xlsx)',function(){var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([['Block','Area','Item marked No','Remarks']].concat(gaps));ws['!cols']=[{wch:24},{wch:40},{wch:70},{wch:40}];XLSX.utils.book_append_sheet(wb,ws,'Actions');XLSX.writeFile(wb,'HPB_actions_'+sm.i.value+'.xlsx');}));}}
+}
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-page]'))views();});
+load();list();views();sync();
 })();
 </script>
 </body>
