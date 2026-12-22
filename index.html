@@ -29725,7 +29725,7 @@ saveBlob(await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlfor
 async function readDocx(buf){var z=await JSZip.loadAsync(buf),f=z.file('word/document.xml');if(!f)throw Error('not a Word file');var d=new DOMParser().parseFromString(await f.async('string'),'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 function tx(n){return[].map.call(n.getElementsByTagNameNS(W,'p'),function(p){return[].map.call(p.getElementsByTagNameNS(W,'t'),function(t){return t.textContent;}).join('');}).join('\n').trim();}
 var tabs=[].map.call(d.getElementsByTagNameNS(W,'tbl'),function(t){return[].map.call(t.getElementsByTagNameNS(W,'tr'),function(r){return[].map.call(r.getElementsByTagNameNS(W,'tc'),tx);});}),paras=[];
-[].forEach.call(d.getElementsByTagNameNS(W,'body')[0].childNodes,function(n){if(n.localName==='p')paras.push(tx(n));});return{tabs:tabs,paras:paras};}
+[].forEach.call(d.getElementsByTagNameNS(W,'body')[0].childNodes,function(n){if(n.localName==='p')paras.push([].map.call(n.getElementsByTagNameNS(W,'t'),function(t){return t.textContent;}).join(''));});return{tabs:tabs,paras:paras};}
 function readXlsx(buf){var wb=XLSX.read(new Uint8Array(buf),{type:'array'});return{tabs:wb.SheetNames.map(function(n){return XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:false});}),paras:[]};}
 function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 function ndt(v){v=String(v||'').trim();var m;if(/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);if(m=v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);return'';}
