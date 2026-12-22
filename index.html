@@ -21617,6 +21617,18 @@ var __async = (__this, __arguments, generator) => {
   return exports;
 }({});
 </script>
+<style id="hpbTheme">
+html[data-mode=hpb]{--ink:#0f1f33;--teal-900:#0d2b4e;--teal-700:#1F4E79;--teal-600:#2E75B6;--teal-500:#4a90d0;--teal-100:#dbe8f5;--paper:#cfe1f3;--line:#b9d0e8;--amber:#C8962E;--amber-light:#f8efd8;--ring:rgba(46,117,182,.35);--shadow:0 1px 2px rgba(13,43,78,.10),0 6px 18px rgba(13,43,78,.10)}
+html[data-mode=hpb],html[data-mode=hpb] body{background:#cfe1f3 !important;background-image:linear-gradient(180deg,#bcd6ee 0,#cfe1f3 260px,#d9e8f6 100%) !important;background-attachment:fixed !important;color:#0f1f33}
+html[data-mode=hpb] .page-view,html[data-mode=hpb] .layout,html[data-mode=hpb] main{background:transparent !important}
+html[data-mode=hpb] .panel,html[data-mode=hpb] .sidebar{background-color:#eef5fc !important}
+html[data-mode=hpb] .topbar{background:linear-gradient(120deg,#0d2b4e,#1F4E79 70%) !important;border-bottom:3px solid #C8962E}
+html[data-mode=hpb] .page-tab.active{background:#cfe1f3 !important;color:#0d2b4e !important}
+html[data-mode=hpb] [style*="color:#7a2e00"]{color:#0d2b4e !important}
+html[data-mode=hpb] [style*="color:#8a5030"]{color:#3f6288 !important}
+html[data-mode=hpb] ::selection{background:#dbe8f5}
+</style>
+<script>try{var m=localStorage.getItem('fppc_mode');if(m)document.documentElement.setAttribute('data-mode',m);}catch(e){}</script>
 </head>
 <body>
 
@@ -28550,7 +28562,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
       function paint(){ var on = pick === o[0]; b.setAttribute('aria-pressed', on); b.style.background = on ? '#0d2b4e' : '#fff'; b.style.color = on ? '#fff' : '#0d2b4e'; }
       b.style.cssText = 'border:0;border-radius:7px;padding:8px 14px;font:700 14px sans-serif;cursor:pointer'; paint();
-      b.onclick = function(){ pick = o[0]; try{ localStorage.setItem('fppc_mode', pick); }catch(e){} sw.querySelectorAll('button').forEach(function(x){ var on = x === b; x.setAttribute('aria-pressed', on); x.style.background = on ? '#0d2b4e' : '#fff'; x.style.color = on ? '#fff' : '#0d2b4e'; }); };
+      b.onclick = function(){ pick = o[0]; try{ localStorage.setItem('fppc_mode', pick); }catch(e){} document.documentElement.setAttribute('data-mode', pick); sw.querySelectorAll('button').forEach(function(x){ var on = x === b; x.setAttribute('aria-pressed', on); x.style.background = on ? '#0d2b4e' : '#fff'; x.style.color = on ? '#fff' : '#0d2b4e'; }); };
       sw.appendChild(b);
     });
     ov.appendChild(sw); var card = ov.querySelector('.cl-card'); if(card) card.style.marginTop = '56px';
