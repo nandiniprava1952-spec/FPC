@@ -28596,6 +28596,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     if(ov){ ov.remove(); ov = null; }
     if(!chip) buildChip();
     document.documentElement.dataset.role = sess.role;
+    try{ document.documentElement.setAttribute('data-mode', localStorage.getItem('fppc_mode') || 'fac'); }catch(e){}
     window.__cloud = { api: api, session: function(){ return sess; } };
     if(window.__hpbPages) window.__hpbPages();
     if(window.__hpbSync) window.__hpbSync();
@@ -29551,6 +29552,7 @@ css.textContent+='.hpb-two{display:grid;grid-template-columns:minmax(0,1fr) minm
 css.textContent+='.hpb-mw{overflow:auto;max-height:70vh}.hpb-x table.hpb-mx{font-size:12px;margin:0;border-collapse:separate;border-spacing:0}.hpb-mx th,.hpb-mx td{text-align:center!important;white-space:nowrap;background:#fff}.hpb-mx tr:first-child th{position:sticky;top:0;background:#0d2b4e;color:#fff;z-index:2}.hpb-mx th:first-child{position:sticky;left:0;text-align:left!important;z-index:1}.hpb-mx tr:first-child th:first-child{z-index:3}.hpb-mx tr.m-d th,.hpb-mx tr.m-d td{font-weight:700;border-top:2px solid #0d2b4e}.hpb-mx tr.m-d th{background:#e8eef5}.hpb-mx td.m-g{background:#cfead9}.hpb-mx td.m-a{background:#fbe8b8}.hpb-mx td.m-r{background:#f6cbc6}.hpb-key{columns:2 260px;font-size:12px;line-height:1.6}';
 function goTab(n){var t=document.querySelector('[data-page="'+n+'"]');if(t)t.click();}
 var MK='fppc_mode',mode='';try{mode=localStorage.getItem(MK)||'';}catch(e){}
+css.textContent+='html[data-mode=hpb] #page-dashboard>:not(.hpb-pg):not(.hpb-x),html[data-mode=hpb] .brand-sub,html[data-mode=hpb] #topbarToggleBtn,html[data-mode=hpb] #visitSummaryBar,html[data-mode=hpb] #metaFieldsWrap,html[data-mode=hpb] #pwaNavUpload,html[data-mode=hpb] #pwaNavDownloadAll{display:none!important}';
 css.textContent+='.hpb-sw{display:none!important}html:not([data-mode=hpb]) #page-records>.hpb-sv,html[data-mode=hpb] #page-records>:not(.hpb-sv):not(:first-child),html[data-mode=hpb] #page-records>:first-child>:not(:first-child),html[data-mode=hpb] #page-records>:first-child p,html[data-mode=fac] .hpb-x,html[data-mode=fac] #hpb{display:none!important}html[data-mode=hpb] #page-summary>:not(.hpb-x){display:none!important}';
 function overview(){var month=mon.value,s=sess(),now=latest(month),list2=[],gaps=0,done=0;
 var asg=s.role==='assessor'?assigned():null;
@@ -29584,7 +29586,7 @@ var month=mon.value,now=latest(month),e=all[id()]||all[now[name]],r=score(e),d=w
 Object.keys(P).forEach(function(page){var box=P[page];box.textContent='';
 var h=el('div','hpb-hero');h.append(el('h2',null,page==='home'?'High Priority Block Follow-up':name+' block dashboard'),el('div',null,[name,d+' district',month,e&&e.who].filter(Boolean).join(' · ')));box.appendChild(h);
 grid(box,[card('Indicators filled',n+' / '+total,pct(n,total)),card('Availability score',txt(p),p),card('Gaps marked "No"',r.n),card('Items marked "Yes"',r.y)]);
-var acts=el('div','hpb-dl');acts.append(btn('Open checklist',function(){goTab('checklist');view(true);}),btn(page==='home'?'View dashboard':'Home',function(){goTab(page==='home'?'dashboard':'home');}),btn('All blocks / exit block',exit));box.appendChild(acts);
+var acts=el('div','hpb-dl');acts.append(btn('Open checklist',function(){goTab('page-checklist');view(true);}),btn(page==='home'?'View dashboard':'Home',function(){goTab(page==='home'?'page-dashboard':'page-home');}),btn('All blocks / exit block',exit));box.appendChild(acts);
 box.appendChild(el('h3',null,A.length+' follow-up areas'));
 grid(box,A.map(function(a,i){var x=r.areas[i],q=pct(x[0],x[1]),done=e?a.q.filter(function(z,j){var v=e.v[i+'.'+j];return v&&(v.a||v.r);}).length:0;var c=card((i+1)+'. '+a.n,txt(q),q);c.appendChild(el('small',null,done+' of '+a.q.length+' filled'));return c;}));
 if(page==='home')return;
