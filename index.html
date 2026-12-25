@@ -28336,7 +28336,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
   function status(msg, cls){
     if(!chip) return;
     var q = (J(LS_Q, [])||[]).length;
-    var who = sess ? (sess.role === 'state' ? 'State' : sess.role === 'assessor' ? 'Assessor ' + sess.slot + (sess.name ? ' \u00b7 ' + sess.name : '') : sess.district) : '';
+    var who = sess ? (sess.role === 'hpdassessor' ? 'State Assessor \u00b7 ' + sess.district : sess.role === 'state' ? 'State' : sess.role === 'assessor' ? 'Assessor ' + sess.slot + (sess.name ? ' \u00b7 ' + sess.name : '') : sess.district) : '';
     var last = localStorage.getItem(LS_LAST);
     var rej = (J(LS_REJ, [])||[]).length;
     var txt = msg || (!navigator.onLine ? 'Offline' : q ? q + ' pending' : rej ? rej + ' not saved to cloud' : last ? 'Synced ' + last : 'Ready');
@@ -28564,7 +28564,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     ov.innerHTML =
       '<div class="cl-card"><div class="cl-eyebrow">Department of Health &amp; Family Welfare · Odisha</div>' +
       '<h2>FPC Login</h2>' +
-      '<div class="cl-tabs"><button type="button" data-r="district" class="on">District</button><button type="button" data-r="state">State</button><button type="button" data-r="assessor">Assessor</button></div>' +
+      '<div class="cl-tabs"><button type="button" data-r="district" class="on">District</button><button type="button" data-r="state">State</button><button type="button" data-r="assessor">Assessor</button><button type="button" data-r="hpdassessor">HPD State Assessor</button></div>' +
       '<label id="clSlotWrap" style="display:none">Assessor<select id="clSlot"><option value="">Select assessor…</option><option value="1">Assessor 1</option><option value="2">Assessor 2</option><option value="3">Assessor 3</option></select></label>' +
       '<label id="clNameWrap" style="display:none">Your name<input id="clName" type="text" maxlength="40" autocomplete="name" placeholder="Your full name (needed to see only your entries)"></label>' +
       '<label id="clDistWrap">District<select id="clDist"><option value="">Select district…</option>' + dists.map(function(d){ return '<option>' + d + '</option>'; }).join('') + '</select></label>' +
@@ -28577,7 +28577,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     try{ pick = localStorage.getItem('fppc_mode') || 'fac'; }catch(e){}
     sw.setAttribute('role','group'); sw.setAttribute('aria-label','Checklist type');
     sw.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:1;display:flex;gap:4px;padding:4px;background:#fff;border:1px solid #d8e4f0;border-radius:10px';
-    [['fac','Facility'],['hpb','HPB'],['hpd','HPD']].forEach(function(o){
+    [['fac','Facility'],['hpb','HPB'],['hpd','HPD']].filter(function(o){ return !(sess && sess.role === 'hpdassessor') ? !(sess && sess.role === 'assessor' && o[0] === 'hpd') : o[0] === 'hpd'; }).forEach(function(o){
       var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
       function paint(){ var on = pick === o[0]; b.setAttribute('aria-pressed', on); b.style.background = on ? '#0d2b4e' : '#fff'; b.style.color = on ? '#fff' : '#0d2b4e'; }
       b.style.cssText = 'border:0;border-radius:7px;padding:8px 14px;font:700 14px sans-serif;cursor:pointer'; paint();
@@ -28588,7 +28588,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     $('clShow').onclick = function(){ var p = $('clPass'); p.type = p.type === 'password' ? 'text' : 'password'; };
     var role = 'district';
     ov.querySelectorAll('.cl-tabs button').forEach(function(b){
-      b.onclick = function(){ role = b.dataset.r; ov.querySelectorAll('.cl-tabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); $('clDistWrap').style.display = role === 'district' ? '' : 'none'; $('clSlotWrap').style.display = role === 'assessor' ? '' : 'none'; $('clNameWrap').style.display = role === 'assessor' ? '' : 'none'; };
+      b.onclick = function(){ role = b.dataset.r; ov.querySelectorAll('.cl-tabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); $('clDistWrap').style.display = role === 'district' || role === 'hpdassessor' ? '' : 'none'; Array.prototype.forEach.call($('clDist').options, function(o){ var x = role === 'hpdassessor' && o.value && ['Kandhamal','Balangir','Malkangiri','Gajapati','Kendujhar','Koraput','Rayagada','Kalahandi','Nabarangpur','Sonpur','Bargarh'].indexOf(o.text === 'Sonepur' ? 'Sonpur' : o.text) < 0; o.hidden = o.disabled = !!x; if(o.text === 'Sonepur' || o.text === 'Sonpur'){ o.value = o.text = role === 'hpdassessor' ? 'Sonpur' : 'Sonepur'; } }); if($('clDist').selectedOptions[0] && $('clDist').selectedOptions[0].disabled) $('clDist').value = ''; $('clSlotWrap').style.display = role === 'assessor' ? '' : 'none'; $('clNameWrap').style.display = role === 'assessor' ? '' : 'none'; };
     });
     if(url()) $('clUrlWrap').style.display = 'none'; else if(CLOUD_URL_DEFAULT === '') $('clUrl').value = '';
     $('clPass').addEventListener('keydown', function(e){ if(e.key === 'Enter') $('clGo').click(); });
@@ -28596,7 +28596,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       var err = $('clErr'); err.textContent = '';
       var d = $('clDist').value, p = $('clPass').value.trim();
       var sl = $('clSlot').value;
-      if(role === 'district' && !d){ err.textContent = 'Select district'; return; }
+      if((role === 'district' || role === 'hpdassessor') && !d){ err.textContent = 'Select district'; return; }
       if(role === 'assessor' && !sl){ err.textContent = 'Select Assessor 1, 2 or 3'; return; }
       var nm = ($('clName').value || '').trim().replace(/\s+/g, ' ');
       if(role === 'assessor' && !slug(nm)){ err.textContent = 'Enter your name'; return; }
@@ -28605,7 +28605,7 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       if(!navigator.onLine){ err.textContent = 'Internet required for login'; return; }
       $('clGo').disabled = true; $('clGo').textContent = 'Checking…';
       try{
-        sess = { role: role, district: role === 'district' ? d : '', slot: role === 'assessor' ? Number(sl) : 0, name: role === 'assessor' ? nm : '', passcode: p };
+        sess = { role: role, district: role === 'district' || role === 'hpdassessor' ? d : '', slot: role === 'assessor' ? Number(sl) : 0, name: role === 'assessor' ? nm : '', passcode: p };
         var r = await api('login');
         sess = { role: r.role, district: r.district || '', slot: r.role === 'assessor' ? Number(r.slot || sl) : 0, name: r.role === 'assessor' ? (r.name || nm) : '', nameKey: r.role === 'assessor' ? (r.nameKey || slug(nm)) : '', passcode: p };
         if(sess.role === 'assessor') sess.sfx = '#a' + sess.slot + ':' + sess.nameKey;
@@ -28628,7 +28628,9 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
     if(!chip) buildChip();
     document.documentElement.dataset.role = sess.role;
     try{ document.documentElement.setAttribute('data-mode', localStorage.getItem('fppc_mode') || 'fac'); }catch(e){}
-    window.__cloud = { api: api, session: function(){ return sess; } };
+    if(sess.role === 'hpdassessor') document.documentElement.setAttribute('data-mode', 'hpd');
+  if(sess.role === 'assessor' && document.documentElement.getAttribute('data-mode') === 'hpd') document.documentElement.setAttribute('data-mode', 'fac');
+  window.__cloud = { api: api, session: function(){ return sess; } };
     if(window.__hpbPages) window.__hpbPages();
     if(window.__hpbSync) window.__hpbSync();
     if(sess.role === 'district') applyLock(); else unlock();
@@ -29926,7 +29928,7 @@ var ks=keys(1),vd={},open=0;ks.forEach(function(k){vd[all[k].district]=(vd[all[k
 var g=h('div','hpd-g');[['High priority districts',T.length],['Districts visited',Object.keys(vd).length+' of '+T.length],['Visit reports',ks.length],['Open action points',open]].forEach(function(x){var c=h('div','hpd-c');c.append(h('span',null,x[0]),h('b',null,x[1]));g.appendChild(c);});m.appendChild(g);
 m.appendChild(h('h2',null,'Districts, nodal officers and teams'));var d=h('div','hpd-d');
 T.forEach(function(t){var c=h('div','hpd-c');c.appendChild(h('h3',null,t[0]+' ('+(vd[t[0]]||0)+' visit'+((vd[t[0]]||0)===1?'':'s')+')'));c.appendChild(h('em',null,'Nodal Officer: '+t[1]));var u=h('ul');t[2].forEach(function(x){u.appendChild(h('li',null,x));});c.appendChild(u);
-if(sess()&&sess().role!=='district'&&(sess().role==='state'||sess().role==='assessor'))c.appendChild(B('New visit report',function(){cur=blank();cur.district=t[0];ck='';tab='form';render();}));d.appendChild(c);});m.appendChild(d);
+if(sess()&&sess().role!=='district'&&(sess().role==='state'||(sess().role==='hpdassessor'&&sess().district===t[0])))c.appendChild(B('New visit report',function(){cur=blank();cur.district=t[0];ck='';tab='form';render();}));if(sess()&&sess().role==='hpdassessor'&&sess().district!==t[0]){c.style.opacity='.45';c.style.pointerEvents='none';c.setAttribute('aria-disabled','true');}d.appendChild(c);});m.appendChild(d);
 var f=h('details');f.open=true;f.appendChild(h('summary',null,'Financial and administrative modalities'));var u=h('ul');['Transport is arranged by the Mission Directorate. Hiring of vehicles, accommodation and admissible TA/DA of Government officers and NHM are met from Programme Management Cost (SRM) under NHM PIP, line item 194.','TA/DA of medical college faculty is arranged by the DPMU of the district under the same line item 194, as per society norms.','Development partners meet their own travel, accommodation and related costs.','The NHM Consultant coordinates travel in consultation with the Nodal Officer and the district administration.','Deans and Principals of the medical colleges ensure the nominated faculty take part in the visits.'].forEach(function(x){u.appendChild(h('li',null,x));});f.appendChild(u);m.appendChild(f);}
 function bind(n,o,k,fn){n.value=o[k]||'';n.oninput=function(){o[k]=n.value;if(fn)fn();draft();};return n;}
 function fld(box,lab,n){var l=h('label',null,lab);l.appendChild(n);box.appendChild(l);return n;}
@@ -29935,7 +29937,7 @@ function pageForm(m){if(!cur){try{cur=JSON.parse(localStorage.getItem(DR)||'null
 var r=cur,lock=ro(ck),s=sess();m.appendChild(h('h2',null,ck?'Visit report: '+r.district+', '+nice(r.date):'New visit report'));
 if(lock)m.appendChild(h('div','hpd-s',s&&s.role==='district'?'View only. District logins cannot change visit reports.':'View only: entered by an assessor.'));
 var d=h('details');d.open=true;d.appendChild(h('summary',null,'Visit details'));var f=h('div','hpd-f');d.appendChild(f);
-var sel=h('select');sel.appendChild(new Option('Select district',''));T.forEach(function(t){sel.appendChild(new Option(t[0],t[0]));});sel.disabled=!!ck;
+var sel=h('select');sel.appendChild(new Option('Select district',''));var own=s&&s.role==='hpdassessor'?s.district:'';if(own&&!ck)r.district=own;T.forEach(function(t){if(!own||t[0]===own)sel.appendChild(new Option(t[0],t[0]));});sel.disabled=!!ck||!!own;
 var team=h('div','hpd-ck');function drawTeam(){team.textContent='';var t=T.filter(function(x){return x[0]===r.district})[0];if(!t){team.appendChild(h('small',null,'Select a district to see its team.'));return;}
 team.appendChild(h('small',null,'Nodal Officer: '+t[1]));t[2].forEach(function(x,i){var l=h('label'),c=h('input');c.type='checkbox';c.checked=!!r.team[i];c.disabled=lock;c.onchange=function(){r.team[i]=c.checked;draft();};l.append(c,document.createTextNode(x));team.appendChild(l);});}
 fld(f,'District',bind(sel,r,'district',function(){if(!ck){r.fac='';r.facn={};}drawTeam();if(window.__hpdFac)window.__hpdFac();}));var dt=fld(f,'Visit date (from)',Object.assign(h('input'),{type:'date'}));bind(dt,r,'date');dt.disabled=!!ck;
