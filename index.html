@@ -29879,9 +29879,9 @@ rs.forEach(function(o,i){var wrap=h('div'),row=h('div','hpd-fr'),st=h('select');
 function reset(fn2,back){if(Object.keys(o.c||{}).length&&!confirm('Changing the facility type clears the checklist answers for this facility. Continue?')){back();return;}fn2();o.c={};names();draft();}
 st.onchange=function(){reset(function(){o.t=st.value;o.sub='';},function(){st.value=o.t||'';});};row.appendChild(st);
 if(o.t===SHCT){var sb=h('select');sb.appendChild(new Option('VHND or RI',''));SUBS.forEach(function(t){sb.appendChild(new Option(t,t));});sb.value=o.sub||'';sb.onchange=function(){reset(function(){o.sub=sb.value;},function(){sb.value=o.sub||'';});};sb.disabled=lock;row.appendChild(sb);}
-var nm=h('input');nm.placeholder='e.g. SDH Titlagarh / CHC Phiringia';nm.value=o.n||'';nm.oninput=function(){o.n=nm.value;draft();};st.disabled=nm.disabled=lock;row.appendChild(nm);
-if(rs.length>1&&!lock)row.appendChild(B('Remove',function(){rs.splice(i,1);names();draft();},'x'));wrap.appendChild(row);wrap.appendChild(fcPanel(o,lock));g.appendChild(wrap);});
-if(!lock)g.appendChild(B('Add another facility in this block',function(){rs.push({t:'',n:''});names();draft();},'l'));fn.appendChild(g);});}
+var nm=h('input');nm.placeholder='e.g. SDH Titlagarh / CHC Phiringia';nm.value=o.n||'';nm.oninput=function(){o.n=nm.value;if(window.__hpdHead)window.__hpdHead(o);draft();};st.disabled=nm.disabled=lock;row.appendChild(nm);
+if(rs.length>1&&!lock)row.appendChild(B('Remove',function(){rs.splice(i,1);names();draft();},'x'));wrap.appendChild(row);g.appendChild(wrap);});
+if(!lock)g.appendChild(B('Add another facility in this block',function(){rs.push({t:'',n:''});names();draft();},'l'));fn.appendChild(g);});if(window.__hpdFC)window.__hpdFC();}
 function sum(){var n=items();b.textContent=(n.length?n.length+' selected: '+n.join(', '):'Select facilities visited')+'  ▾';names();}
 function draw(){p.textContent='';if(!r.district){p.appendChild(h('small',null,'Select a district first.'));return;}var o=facOpts(r.district);
 [['District level',o.d],['Block level',o.b]].forEach(function(g){p.appendChild(h('h4',null,g[0]));g[1].forEach(function(x){var l=h('label'),c=h('input');c.type='checkbox';c.checked=items().indexOf(x)>=0;c.disabled=lock;c.onchange=function(){var a=items(),i=a.indexOf(x);if(c.checked&&i<0)a.push(x);if(!c.checked&&i>=0)a.splice(i,1);r.fac=a.join('; ');sum();draft();};l.append(c,document.createTextNode(x));p.appendChild(l);});});
@@ -29929,7 +29929,7 @@ var f=h('details');f.open=true;f.appendChild(h('summary',null,'Financial and adm
 function bind(n,o,k,fn){n.value=o[k]||'';n.oninput=function(){o[k]=n.value;if(fn)fn();draft();};return n;}
 function fld(box,lab,n){var l=h('label',null,lab);l.appendChild(n);box.appendChild(l);return n;}
 function draft(){if(!ck)try{localStorage.setItem(DR,JSON.stringify(cur));}catch(e){}}
-function pageForm(m){if(!cur){try{cur=JSON.parse(localStorage.getItem(DR)||'null');}catch(e){}if(!cur)cur=blank();}
+function pageForm(m){window.__hpdFC=null;window.__hpdHead=null;if(!cur){try{cur=JSON.parse(localStorage.getItem(DR)||'null');}catch(e){}if(!cur)cur=blank();}
 var r=cur,lock=ro(ck),s=sess();m.appendChild(h('h2',null,ck?'Visit report: '+r.district+', '+nice(r.date):'New visit report'));
 if(lock)m.appendChild(h('div','hpd-s',s&&s.role==='district'?'View only. District logins cannot change visit reports.':'View only: entered by an assessor.'));
 var d=h('details');d.open=true;d.appendChild(h('summary',null,'Visit details'));var f=h('div','hpd-f');d.appendChild(f);
@@ -29942,6 +29942,10 @@ var fw=h('div');fw.appendChild(h('label',null,'Facilities visited (district and 
 var tl=h('label',null,'Team members present');d.appendChild(tl);d.appendChild(team);drawTeam();m.appendChild(d);
 PG.forEach(function(p){var e=h('details');e.open=true;e.appendChild(h('summary',null,p[1]));var g=h('div','hpd-f');r.prog[p[0]]=r.prog[p[0]]||{};FD.forEach(function(x){bind(fld(g,x[1],h('textarea')),r.prog[p[0]],x[0]);});e.appendChild(g);m.appendChild(e);});
 var ch=h('details');ch.open=true;ch.appendChild(h('summary',null,'Must-check checklist (status: OK / Partial / Gap / NA)'));r.chk=r.chk||{};
+var fw=h('details','hpd-sec'),fws=h('summary'),fb=h('div'),hm=new Map();fw.open=true;fw.appendChild(fws);fw.appendChild(fb);
+function headTxt(b,o,i){return b+': facility '+(i+1)+(o.t?', '+ftLabel(o):'')+(o.n?' ('+o.n+')':'');}
+function drawFC(){fb.textContent='';hm.clear();var n=0;blocksOf(r).forEach(function(b){rowsFor(r,b).forEach(function(o,i){n++;var g=h('div','hpd-fcg'),t=h('h3',null,headTxt(b,o,i));hm.set(o,[t,b,i]);g.appendChild(t);g.appendChild(fcPanel(o,lock));fb.appendChild(g);});});fws.textContent='Facility-wise checklists ('+n+' facilit'+(n===1?'y':'ies')+')';fw.style.display=n?'':'none';}
+window.__hpdFC=drawFC;window.__hpdHead=function(o){var e=hm.get(o);if(e)e[0].textContent=headTxt(e[1],o,e[2]);};ch.appendChild(fw);drawFC();
 SEC.forEach(function(sc,si){var sd=h('details','hpd-sec'),sm=h('summary');function cnt(){var n=sc[1].filter(function(id){return(r.chk[id]||{}).s;}).length;sm.textContent=(si+1)+'. '+sc[0]+' ('+n+' of '+sc[1].length+' answered)';}cnt();sd.appendChild(sm);if(sc[2])sd.appendChild(h('small',null,sc[2]));
 sc[1].forEach(function(id){var q=ptOf(id),o=r.chk[id]=r.chk[id]||{},row=h('div','hpd-ch'),sp=h('span');sp.appendChild(h('b',null,q[0]+': '));sp.appendChild(document.createTextNode(q[1]));row.appendChild(sp);var st=h('select');st.appendChild(new Option('Status',''));SS.forEach(function(x){st.appendChild(new Option(x,x));});bind(st,o,'s',cnt);var rm=h('input');rm.placeholder='Figures / remarks';bind(rm,o,'r');row.append(st,rm);sd.appendChild(row);});ch.appendChild(sd);});m.appendChild(ch);
 var bt=h('details');bt.open=true;bt.appendChild(h('summary',null,'Bottlenecks found'));var bg=h('div','hpd-f');BT.forEach(function(x){bind(fld(bg,x[1],h('textarea')),r.bott,x[0]);});bt.appendChild(bg);m.appendChild(bt);
