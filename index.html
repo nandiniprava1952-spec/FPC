@@ -28581,10 +28581,10 @@ window.addEventListener('load', function(){ setTimeout(_geoAutoDetect, 1200); })
       var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1];
       function paint(){ var on = pick === o[0]; b.setAttribute('aria-pressed', on); b.style.background = on ? '#0d2b4e' : '#fff'; b.style.color = on ? '#fff' : '#0d2b4e'; }
       b.style.cssText = 'border:0;border-radius:7px;padding:8px 14px;font:700 14px sans-serif;cursor:pointer'; paint();
-      b.onclick = function(){ pick = o[0]; ov.setAttribute('data-pick', pick); try{ localStorage.setItem('fppc_mode', pick); }catch(e){} document.documentElement.setAttribute('data-mode', pick); sw.querySelectorAll('button').forEach(function(x){ var on = x === b; x.setAttribute('aria-pressed', on); x.style.background = on ? '#0d2b4e' : '#fff'; x.style.color = on ? '#fff' : '#0d2b4e'; }); };
+      b.onclick = function(){ pick = o[0]; ov.setAttribute('data-pick', pick); var at = ov.querySelector('.cl-tabs [data-r="assessor"]'); if(pick === 'hpd' && at.classList.contains('on')) ov.querySelector('.cl-tabs [data-r="hpdassessor"]').click(); try{ localStorage.setItem('fppc_mode', pick); }catch(e){} document.documentElement.setAttribute('data-mode', pick); sw.querySelectorAll('button').forEach(function(x){ var on = x === b; x.setAttribute('aria-pressed', on); x.style.background = on ? '#0d2b4e' : '#fff'; x.style.color = on ? '#fff' : '#0d2b4e'; }); };
       sw.appendChild(b);
     });
-    ov.setAttribute('data-pick', pick); ov.appendChild(sw); var card = ov.querySelector('.cl-card'); if(card) card.style.marginTop = '56px';
+    ov.setAttribute('data-pick', pick); ov.appendChild(sw); var hs = document.createElement('style'); hs.textContent = '#cloudLogin[data-pick="hpd"] .cl-tabs [data-r="assessor"]{display:none}'; ov.appendChild(hs); var card = ov.querySelector('.cl-card'); if(card) card.style.marginTop = '56px';
     $('clShow').onclick = function(){ var p = $('clPass'); p.type = p.type === 'password' ? 'text' : 'password'; };
     var role = 'district';
     ov.querySelectorAll('.cl-tabs button').forEach(function(b){
